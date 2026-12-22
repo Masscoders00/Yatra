@@ -1,0 +1,78 @@
+import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from 'drizzle-orm';
+import type { Db } from '../../db/client.js';
+import { schema } from '../../db/client.js';
+import { serializeTrip } from '../trips/trips.service.js';
+import { PUBLIC_STATUSES } from '../trips/lifecycle.js';
+import type { DiscoveryQuery } from '../trips/trips.schemas.js';
+
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+const { trips } = schema;
+
+export function createDiscoveryService(db: Db) {
+  return {
+    /** Public search. Only published trips; organizer-private data is never selected. */
+    async search(q: DiscoveryQuery) {
+      const where: SQL[] = [inArray(trips.status, PUBLIC_STATUSES)];
+      if (q.q) {
+        const p = `%${escapeLike(q.q)}%`;
+        where.push(or(ilike(trips.title, p), ilike(trips.destinationName, p), ilike(trips.summary, p))!);
+      }
+      if (q.state) where.push(ilike(trips.destinationState, escapeLike(q.state)));
+      if (q.departureCity) where.push(ilike(trips.departureCity, escapeLike(q.departureCity)));
+      if (q.category) where.push(eq(trips.category, q.category));
+      if (q.pace) where.push(eq(trips.pace, q.pace));
+      if (q.accommodation) where.push(eq(trips.accommodation, q.accommodation));
+      if (q.interests?.length) where.push(sql`${trips.interests} && ${sql.param(q.interests)}::text[]`);
+      if (q.dateFrom) where.push(gte(trips.startDate, q.dateFrom));
+      if (q.dateTo) where.push(lte(trips.startDate, q.dateTo));
+      if (q.budgetMin !== undefined) where.push(gte(trips.priceMinor, q.budgetMin));
+      if (q.budgetMax !== undefined) where.push(lte(trips.priceMinor, q.budgetMax));
+
+      const geo = q.lat !== undefined && q.lng !== undefined && q.radiusKm !== undefined;
+      const point = geo ? sql`ST_SetSRID(ST_MakePoint(${q.lng}, ${q.lat}), 4326)::geography` : null;
+      const distanceM = point ? sql<number>`ST_Distance(${trips.location}::geography, ${point})` : null;
+      if (point) where.push(sql`ST_DWithin(${trips.location}::geography, ${point}, ${q.radiusKm! * 1000})`);
+
+      const order = {
+        start_date: [asc(trips.startDate), asc(trips.id)],
+        price_asc: [asc(trips.priceMinor), asc(trips.id)],
+        price_desc: [desc(trips.priceMinor), asc(trips.id)],
+        newest: [desc(trips.publishedAt), asc(trips.id)],
+        distance: [distanceM ? asc(distanceM) : asc(trips.id), asc(trips.id)],
+      }[q.sort];
+
+      const cond = and(...where);
+      const [rows, [count]] = await Promise.all([
+        db
+          .select({
+            trip: trips,
+            organizerName: schema.organizerProfiles.displayName,
+            distanceM: distanceM ?? sql<null>`null`,
+          })
+          .from(trips)
+          .leftJoin(schema.organizerProfiles, eq(schema.organizerProfiles.userId, trips.organizerId))
+          .where(cond)
+          .orderBy(...order)
+          .limit(q.pageSize)
+          .offset((q.page - 1) * q.pageSize),
+        db.select({ n: sql<number>`count(*)::int` }).from(trips).where(cond),
+      ]);
+
+      return {
+        items: rows.map((r) =>
+          serializeTrip(r.trip, r.organizerName, {
+            // Detail-only fields are trimmed from list results.
+            description: undefined,
+            questions: undefined,
+            inclusions: undefined,
+            exclusions: undefined,
+            distanceKm: r.distanceM == null ? undefined : Math.round(Number(r.distanceM) / 100) / 10,
+          }),
+        ),
+        page: q.page,
+        pageSize: q.pageSize,
+        total: count?.n ?? 0,
+      };
+    },
+  };
+}

@@ -1,0 +1,203 @@
+{
+  "app": {
+    "name": "YATRA",
+    "tagline": "Find your people. Explore together."
+  },
+  "nav": {
+    "home": "Home",
+    "login": "Sign in",
+    "register": "Sign up",
+    "logout": "Sign out",
+    "language": "हिंदी",
+    "explore": "Explore trips",
+    "myTrips": "My trips",
+    "becomeOrganizer": "Become an organizer",
+    "admin": "Admin",
+    "profile": "Profile",
+    "myApplications": "My applications"
+  },
+  "home": {
+    "title": "Find your people. Explore together.",
+    "subtitle": "A curated group-travel platform: discover trips, apply to join, and form compatible groups.",
+    "cta": "Get started"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "fullName": "Full name",
+    "passwordHint": "At least 10 characters",
+    "loginTitle": "Sign in",
+    "registerTitle": "Create your account",
+    "submitLogin": "Sign in",
+    "submitRegister": "Create account",
+    "registered": "Check your email for a verification link.",
+    "invalidCredentials": "Invalid email or password.",
+    "verifying": "Verifying your email…",
+    "verified": "Your email is verified.",
+    "verifyFailed": "This link is invalid or has expired.",
+    "unverifiedBanner": "Your email is not verified yet.",
+    "resend": "Resend verification email",
+    "resent": "Verification email sent."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again."
+  },
+  "common": {
+    "loading": "Loading…",
+    "save": "Save",
+    "saved": "Saved.",
+    "edit": "Edit",
+    "confirm": "Confirm"
+  },
+  "status": {
+    "draft": "Draft",
+    "pending_approval": "Pending approval",
+    "published": "Published",
+    "applications_closed": "Applications closed",
+    "selection": "Selection",
+    "confirmed": "Confirmed",
+    "in_progress": "In progress",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "pending": "Pending",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "submitted": "Submitted",
+    "shortlisted": "Shortlisted",
+    "waitlisted": "Waitlisted",
+    "selected": "Selected",
+    "declined": "Declined",
+    "withdrawn": "Withdrawn"
+  },
+  "pace": {
+    "relaxed": "Relaxed",
+    "moderate": "Moderate",
+    "fast": "Fast-paced"
+  },
+  "accommodation": {
+    "hostel": "Hostel",
+    "budget_hotel": "Budget hotel",
+    "comfort_hotel": "Comfort hotel",
+    "homestay": "Homestay",
+    "camping": "Camping"
+  },
+  "experience": {
+    "beginner": "Beginner",
+    "intermediate": "Intermediate",
+    "experienced": "Experienced"
+  },
+  "explore": {
+    "title": "Explore trips",
+    "search": "Search",
+    "state": "State",
+    "any": "Any",
+    "maxBudget": "Max budget (₹)",
+    "sort": "Sort by",
+    "sortDate": "Start date",
+    "sortPriceAsc": "Price: low to high",
+    "sortPriceDesc": "Price: high to low",
+    "sortNewest": "Newest",
+    "apply": "Apply filters",
+    "empty": "No trips match your filters yet."
+  },
+  "trip": {
+    "pace": "Pace",
+    "accommodation": "Accommodation",
+    "dates": "Dates",
+    "departure": "Departure city",
+    "group": "Group size",
+    "groupOf": "{{min}}–{{max}} travellers",
+    "deadline": "Apply by",
+    "organizer": "Operated by",
+    "about": "About this trip",
+    "included": "Included",
+    "excluded": "Not included",
+    "history": "History",
+    "kmAway": "{{km}} km away",
+    "paymentNote": "Payment, cancellations and refunds are handled directly by the trip operator named above, not by YATRA."
+  },
+  "profile": {
+    "title": "Travel preferences",
+    "help": "These help organizers see how well you fit a trip. Only what you choose to share is stored.",
+    "homeCity": "Home city",
+    "homeState": "Home state",
+    "budgetMin": "Budget from (₹)",
+    "budgetMax": "Budget up to (₹)",
+    "experience": "Travel experience",
+    "interests": "Interests",
+    "languages": "Languages",
+    "commaHint": "Separate with commas"
+  },
+  "organizer": {
+    "applyTitle": "Become a trip organizer",
+    "alreadyApproved": "You are an approved organizer.",
+    "verifyFirst": "Verify your email before applying.",
+    "businessName": "Business or organizer name",
+    "description": "About you and the trips you run",
+    "phone": "Contact phone",
+    "website": "Website (optional)",
+    "submit": "Submit application",
+    "myTrips": "My trips",
+    "newTrip": "New trip",
+    "editTrip": "Edit trip",
+    "noTrips": "You have not created any trips yet.",
+    "submitForApproval": "Submit for approval",
+    "withdraw": "Withdraw",
+    "closeApplications": "Close applications",
+    "cancelTrip": "Cancel trip",
+    "cancelReason": "Reason for cancelling"
+  },
+  "tripForm": {
+    "title": "Title",
+    "summary": "Short summary",
+    "description": "Description",
+    "category": "Category (e.g. trek, culture)",
+    "destination": "Destination",
+    "lat": "Latitude",
+    "lng": "Longitude",
+    "price": "Price per traveller (₹)",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "minGroup": "Min group",
+    "maxGroup": "Max group"
+  },
+  "admin": {
+    "organizerQueue": "Organizer applications",
+    "tripQueue": "Trips awaiting approval",
+    "approve": "Approve",
+    "reject": "Reject",
+    "note": "Note (required to reject)",
+    "empty": "Nothing waiting."
+  },
+  "apply": {
+    "title": "Apply for this trip",
+    "closed": "Applications for this trip are closed.",
+    "signIn": "Sign in to apply",
+    "done": "Application submitted.",
+    "viewMine": "View my applications",
+    "selectionNote": "The organizer reviews applications and selects travellers. Applying does not guarantee a seat.",
+    "expectations": "What are you hoping for from this trip?",
+    "terms": "I confirm my details are accurate and agree to the application terms.",
+    "submit": "Submit application"
+  },
+  "myApps": {
+    "title": "My applications",
+    "empty": "You haven't applied to any trips yet.",
+    "withdraw": "Withdraw",
+    "submitted": "Applied on"
+  },
+  "applicants": {
+    "title": "Applicants",
+    "empty": "No applicants yet.",
+    "manage": "Applicants",
+    "shortlist": "Shortlist",
+    "waitlist": "Waitlist",
+    "decline": "Decline",
+    "declineReason": "Reason (required to decline)",
+    "expectations": "Expectations",
+    "experience": "Experience",
+    "pace": "Preferred pace",
+    "interests": "Interests",
+    "back": "Back to my trips"
+  }
+}

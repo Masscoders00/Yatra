@@ -1,0 +1,41 @@
+import { useState, type FormEvent } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { Field } from '../components/Field';
+import { ApiError } from '../lib/api';
+import { useLogin, useMe } from '../features/auth/useAuth';
+
+export function LoginPage() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { data: me } = useMe();
+  const login = useLogin();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  if (me) return <Navigate to="/" replace />;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    login.mutate({ email, password }, { onSuccess: () => navigate('/') });
+  };
+  const message = login.error
+    ? login.error instanceof ApiError && login.error.status === 401
+      ? t('auth.invalidCredentials')
+      : login.error instanceof ApiError && login.error.status === 429
+        ? login.error.message
+        : t('errors.generic')
+    : null;
+
+  return (
+    <form onSubmit={submit} className="mx-auto max-w-sm space-y-4">
+      <h1 className="text-2xl font-bold">{t('auth.loginTitle')}</h1>
+      <Field label={t('auth.email')} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+      <Field label={t('auth.password')} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+      {message && <p role="alert" className="text-sm text-red-700">{message}</p>}
+      <button disabled={login.isPending} className="w-full rounded bg-teal-700 py-2 font-medium text-white disabled:opacity-60">
+        {t('auth.submitLogin')}
+      </button>
+    </form>
+  );
+}

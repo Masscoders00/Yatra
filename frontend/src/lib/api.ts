@@ -1,0 +1,40 @@
+// Empty in dev (Vite proxies /api to the backend). Set VITE_API_URL to the backend origin when hosted separately.
+const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/$/, '');
+
+export class ApiError extends Error {
+  constructor(public status: number, public code: string, message: string, public details?: unknown) {
+    super(message);
+  }
+}
+
+let csrfToken: string | null = null;
+export const setCsrfToken = (t: string | null) => { csrfToken = t; };
+
+async function ensureCsrf(): Promise<string> {
+  if (csrfToken) return csrfToken;
+  const res = await fetch(`${API_BASE}/api/v1/auth/csrf`, { credentials: 'include' });
+  csrfToken = ((await res.json()) as { csrfToken: string }).csrfToken;
+  return csrfToken;
+}
+
+export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const method = init.method ?? 'GET';
+  const headers: Record<string, string> = {};
+  if (init.body !== undefined) headers['content-type'] = 'application/json';
+  if (method !== 'GET') headers['x-csrf-token'] = await ensureCsrf();
+
+  const res = await fetch(`${API_BASE}/api/v1${path}`, {
+    method,
+    headers,
+    credentials: 'include',
+    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+  });
+  if (res.status === 204) return undefined as T;
+  const data = (await res.json().catch(() => ({}))) as { error?: { code: string; message: string; details?: unknown } };
+  if (!res.ok) {
+    // A stale CSRF token (e.g. session expired) is refetched on the next call.
+    if (res.status === 403) csrfToken = null;
+    throw new ApiError(res.status, data.error?.code ?? 'error', data.error?.message ?? 'Request failed', data.error?.details);
+  }
+  return data as T;
+}

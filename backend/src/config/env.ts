@@ -1,0 +1,41 @@
+import { z } from 'zod';
+import { parseOrigins } from './cors.js';
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().default(4000),
+  DATABASE_URL: z.string().min(1),
+  SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters'),
+  // Comma-separated list of frontend origins allowed by CORS, e.g. "http://localhost:5173,https://yatra.vercel.app"
+  WEB_ORIGIN: z.string().default('http://localhost:5173').transform((raw, ctx) => {
+    try {
+      return parseOrigins(raw);
+    } catch (e) {
+      ctx.addIssue({ code: 'custom', message: (e as Error).message });
+      return z.NEVER;
+    }
+  }),
+  // Set to "true" only when frontend and backend are on different sites (e.g. vercel.app + onrender.com).
+  // Makes the session cookie SameSite=None; Secure so the browser sends it cross-site.
+  CROSS_SITE_COOKIES: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  APP_URL: z.string().url().default('http://localhost:5173'),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().default(587),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  EMAIL_FROM: z.string().default('YATRA <no-reply@yatra.example>'),
+});
+
+export type Env = z.infer<typeof schema>;
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const parsed = schema.safeParse(source);
+  if (!parsed.success) {
+    console.error('Invalid environment configuration:', z.flattenError(parsed.error).fieldErrors);
+    throw new Error('Invalid environment configuration');
+  }
+  return parsed.data;
+}
+
+let cached: Env | undefined;
+export const env = (): Env => (cached ??= loadEnv());

@@ -1,0 +1,16 @@
+{
+  "name": "yatra",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["backend", "frontend"],
+  "scripts": {
+    "dev:backend": "npm run dev -w @yatra/backend",
+    "dev:frontend": "npm run dev -w @yatra/frontend",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:generate": "npm run db:generate -w @yatra/backend",
+    "db:migrate": "npm run db:migrate -w @yatra/backend",
+    "db:seed": "npm run db:seed -w @yatra/backend"
+  }
+}

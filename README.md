@@ -1,0 +1,48 @@
+# YATRA
+
+Monorepo (npm workspaces). Source of truth for design: `YATRA_Architecture.md`.
+
+- `backend` — Node.js + Express + Drizzle ORM (PostgreSQL / Supabase). Modular monolith under `src/modules`.
+- `frontend` — React + TypeScript + Vite + Tailwind + TanStack Query + i18next (English/Hindi).
+
+## First-time setup
+
+1. Create a free project at https://supabase.com. Copy the database connection string
+   (Project Settings → Database → Connection string → URI).
+2. `cp backend/.env.example backend/.env` and fill in `DATABASE_URL` and `SESSION_SECRET`.
+3. `npm install`
+4. `npm run db:migrate` (enables PostGIS, creates the session table, applies migrations)
+5. Optional first admin: set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env`, then `npm run db:seed`
+6. Run `npm run dev:backend` and `npm run dev:frontend` in two terminals → http://localhost:5173
+
+Without SMTP settings, emails (e.g. the verification link) are printed in the API console.
+
+## Commands
+
+`npm run typecheck` · `npm test` · `npm run build` · `npm run db:generate` (after schema changes)
+
+## CORS and cookies
+
+Backend CORS is an allow-list (`backend/src/config/cors.ts`) set by `WEB_ORIGIN` in `backend/.env`
+(comma-separated, e.g. `http://localhost:5173,https://yatra.vercel.app`). Unlisted origins are blocked;
+credentials and the `X-CSRF-Token` header are allowed.
+
+- **Development:** leave `VITE_API_URL` empty; Vite proxies `/api` to the backend.
+- **Production, separate hosts** (Vercel + Render): set `VITE_API_URL` in the frontend to the backend URL,
+  add the frontend URL to `WEB_ORIGIN`, and set `CROSS_SITE_COOKIES=true` so the session cookie is
+  `SameSite=None; Secure`. Caveat: some browsers restrict third-party cookies, which can break login.
+  The more robust setup is one site: custom domains such as `app.yatra.in` and `api.yatra.in`
+  (leave `CROSS_SITE_COOKIES=false`), or a Vercel rewrite of `/api/*` to the backend.
+
+## API overview (`/api/v1`)
+
+| Area | Endpoints |
+|---|---|
+| Auth | `GET /auth/csrf`, `POST /auth/register`, `/login`, `/logout`, `/verify-email`, `/resend-verification`, `GET /auth/me` |
+| Profile | `GET/PATCH /profiles/me`, `PUT /profiles/me/preferences` |
+| Organizer onboarding | `POST /organizers/applications`, `GET /organizers/applications/me` |
+| Trips (organizer) | `POST /trips`, `GET /trips/mine`, `PATCH /trips/:id` (drafts only), `POST /trips/:id/submit`, `/withdraw`, `/close-applications`, `/cancel` |
+| Discovery (public) | `GET /trips?q=&state=&category=&pace=&accommodation=&interests=a,b&dateFrom=&dateTo=&budgetMin=&budgetMax=&lat=&lng=&radiusKm=&sort=&page=&pageSize=`, `GET /trips/:id` |
+| Admin | `GET /admin/organizer-applications`, `POST /admin/organizer-applications/:id/decision`, `GET /admin/trips`, `POST /admin/trips/:id/approve`, `/reject`, `/cancel` |
+
+All non-GET requests need the `x-csrf-token` header (from `GET /auth/csrf` or the login response).

@@ -1,0 +1,54 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ApiError, setCsrfToken } from '../../lib/api';
+
+export interface Me {
+  id: string;
+  email: string;
+  emailVerified: boolean;
+  fullName: string;
+  preferredLanguage: 'en' | 'hi';
+  roles: string[];
+}
+
+export function useMe() {
+  return useQuery({
+    queryKey: ['me'],
+    queryFn: async () => {
+      try {
+        return (await api<{ user: Me }>('/auth/me')).user;
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) return null;
+        throw e;
+      }
+    },
+    staleTime: 60_000,
+  });
+}
+
+export function useLogin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { email: string; password: string }) => {
+      const res = await api<{ csrfToken: string }>('/auth/login', { method: 'POST', body: v });
+      setCsrfToken(res.csrfToken);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['me'] }),
+  });
+}
+
+export function useLogout() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api('/auth/logout', { method: 'POST' }),
+    onSuccess: () => {
+      setCsrfToken(null);
+      qc.setQueryData(['me'], null);
+    },
+  });
+}
+
+export const useRegister = () =>
+  useMutation({
+    mutationFn: (v: { email: string; password: string; fullName: string; preferredLanguage: 'en' | 'hi' }) =>
+      api('/auth/register', { method: 'POST', body: v }),
+  });
