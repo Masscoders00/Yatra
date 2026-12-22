@@ -7,32 +7,19 @@ import type { Env } from '../../config/env.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { AppError, notFound } from '../../shared/errors.js';
 import { audit } from '../audit/audit.service.js';
-import type { EmailService } from '../email/email.service.js';
-import { seatHoldEmail, type Lang } from '../email/templates.js';
+import { enqueueEmail } from '../email/outbox.js';
+import { seatConfirmedEmail, type Lang } from '../email/templates.js';
+import { enqueueHoldEmail } from '../jobs/jobs.js';
 import { REVIEWABLE_TRIP_STATUSES } from '../applications/rules.js';
 import {
   assertConfirmable, countSeats, createHold, lockTrip, promoteWaitlist, releaseExpiredHolds, seatsAvailable,
-  type PromotedHold,
 } from './holds.js';
 
 const uuid = z.string().uuid();
 const { applications, trips, reservations, users, userProfiles, applicationDecisions } = schema;
 
-export function selectionRouter({ db, email, env }: { db: Db; email: EmailService; env: Env }): Router {
+export function selectionRouter({ db, env }: { db: Db; env: Env }): Router {
   const r = Router();
-
-  async function notifyHold(h: PromotedHold) {
-    const [row] = await db
-      .select({ email: users.email, name: userProfiles.fullName, lang: userProfiles.preferredLanguage, title: trips.title })
-      .from(users)
-      .innerJoin(userProfiles, eq(userProfiles.userId, users.id))
-      .innerJoin(trips, eq(trips.id, h.tripId))
-      .where(eq(users.id, h.applicantId));
-    if (!row) return;
-    const link = `${env.APP_URL}/my-applications`;
-    await email.send(seatHoldEmail(row.email, row.name, row.title, link, h.expiresAt, row.lang as Lang));
-  }
-  const notifyAll = (hs: PromotedHold[]) => Promise.allSettled(hs.map(notifyHold));
 
   // Organizer: select an applicant → 30-minute seat hold.
   r.post('/applications/:id/select', requireAuth, async (req, res) => {
@@ -60,9 +47,10 @@ export function selectionRouter({ db, email, env }: { db: Db; email: EmailServic
       }
       const expiresAt = await createHold(tx, trip.id, app, req.user!.id, 'Selected by organizer', now);
       await audit(tx, req, { action: 'application.select', resourceType: 'application', resourceId: id });
-      return { applicationId: id, applicantId: app.applicantId, tripId: trip.id, expiresAt, freed };
+      const h = { applicationId: id, applicantId: app.applicantId, tripId: trip.id, expiresAt };
+      await enqueueHoldEmail(tx, env, h);
+      return h;
     });
-    await notifyHold(hold);
     res.status(201).json({ hold: { applicationId: id, expiresAt: hold.expiresAt } });
   });
 
@@ -75,7 +63,7 @@ export function selectionRouter({ db, email, env }: { db: Db; email: EmailServic
         const [own] = await tx.select({ tripId: applications.tripId }).from(applications)
           .where(and(eq(applications.id, id), eq(applications.applicantId, req.user!.id)));
         if (!own) throw notFound('Application not found');
-        await lockTrip(tx, own.tripId);
+        const trip = await lockTrip(tx, own.tripId);
         const [live] = await tx.select().from(reservations)
           .where(and(eq(reservations.applicationId, id), inArray(reservations.status, ['held', 'confirmed'])));
         if (!live) throw new AppError(409, 'no_seat', 'You do not hold a seat on this trip');
@@ -83,17 +71,24 @@ export function selectionRouter({ db, email, env }: { db: Db; email: EmailServic
         await tx.update(reservations).set({ status: 'confirmed', confirmedAt: now }).where(eq(reservations.id, live.id));
         await tx.insert(applicationDecisions).values({ applicationId: id, fromStatus: 'selected', toStatus: 'selected', decidedBy: req.user!.id, reason: 'Seat confirmed by traveller' });
         await audit(tx, req, { action: 'reservation.confirm', resourceType: 'application', resourceId: id });
+        const [who] = await tx
+          .select({ email: users.email, name: userProfiles.fullName, lang: userProfiles.preferredLanguage })
+          .from(users).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).where(eq(users.id, req.user!.id));
+        if (who) {
+          await enqueueEmail(tx, seatConfirmedEmail(who.email, who.name, trip.title, trip.startDate, `${env.APP_URL}/my-applications`, who.lang as Lang), {
+            category: 'seat_confirmed', dedupeKey: `confirmed:${id}`,
+          });
+        }
       });
     } catch (e) {
       // The failed transaction rolled back; release the expired hold in its own one and offer the seat on.
       if (e instanceof AppError && e.code === 'hold_expired') {
-        const next = await db.transaction(async (tx) => {
+        await db.transaction(async (tx) => {
           const [own] = await tx.select({ tripId: applications.tripId }).from(applications).where(eq(applications.id, id));
           await lockTrip(tx, own!.tripId);
           const freed = await releaseExpiredHolds(tx, own!.tripId, now);
-          return promoteWaitlist(tx, own!.tripId, freed, now);
+          for (const h of await promoteWaitlist(tx, own!.tripId, freed, now)) await enqueueHoldEmail(tx, env, h);
         });
-        await notifyAll(next);
       }
       throw e;
     }
@@ -104,7 +99,7 @@ export function selectionRouter({ db, email, env }: { db: Db; email: EmailServic
   r.post('/applications/:id/cancel-seat', requireAuth, async (req, res) => {
     const id = uuid.parse(req.params.id);
     const now = new Date();
-    const next = await db.transaction(async (tx) => {
+    await db.transaction(async (tx) => {
       const [own] = await tx.select({ tripId: applications.tripId }).from(applications)
         .where(and(eq(applications.id, id), eq(applications.applicantId, req.user!.id)));
       if (!own) throw notFound('Application not found');
@@ -117,9 +112,8 @@ export function selectionRouter({ db, email, env }: { db: Db; email: EmailServic
       await tx.insert(applicationDecisions).values({ applicationId: id, fromStatus: 'selected', toStatus: 'withdrawn', decidedBy: req.user!.id, reason: 'Seat cancelled by traveller' });
       await audit(tx, req, { action: 'reservation.cancel', resourceType: 'application', resourceId: id });
       const freed = (await releaseExpiredHolds(tx, own.tripId, now)) + 1;
-      return promoteWaitlist(tx, own.tripId, freed, now);
+      for (const h of await promoteWaitlist(tx, own.tripId, freed, now)) await enqueueHoldEmail(tx, env, h);
     });
-    await notifyAll(next);
     res.json({ message: 'Seat released' });
   });
 

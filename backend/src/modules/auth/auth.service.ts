@@ -1,8 +1,8 @@
 import { and, eq, gt, isNull } from 'drizzle-orm';
-import type { Db } from '../../db/client.js';
+import type { Db, Tx } from '../../db/client.js';
 import { schema } from '../../db/client.js';
 import type { Env } from '../../config/env.js';
-import type { EmailService } from '../email/email.service.js';
+import { enqueueEmail } from '../email/outbox.js';
 import { verificationEmail, type Lang } from '../email/templates.js';
 import { badRequest } from '../../shared/errors.js';
 import { burnPasswordCheck, hashPassword, verifyPassword } from './password.js';
@@ -17,8 +17,8 @@ export interface RegisterInput {
   preferredLanguage: Lang;
 }
 
-export function createAuthService(deps: { db: Db; email: EmailService; env: Env }) {
-  const { db, email, env } = deps;
+export function createAuthService(deps: { db: Db; env: Env }) {
+  const { db, env } = deps;
 
   /** Creates a verification token (invalidating older ones) and returns the raw token. */
   async function issueVerificationToken(tx: Pick<Db, 'insert' | 'update'>, userId: string): Promise<string> {
@@ -35,8 +35,11 @@ export function createAuthService(deps: { db: Db; email: EmailService; env: Env 
     return raw;
   }
 
-  const sendVerification = (to: string, fullName: string, rawToken: string, lang: Lang) =>
-    email.send(verificationEmail(to, fullName, `${env.APP_URL}/verify-email?token=${rawToken}`, lang));
+  /** Queued in the caller's transaction; the worker delivers it with retries. */
+  const queueVerification = (tx: Db | Tx, userId: string, to: string, fullName: string, rawToken: string, lang: Lang) =>
+    enqueueEmail(tx, verificationEmail(to, fullName, `${env.APP_URL}/verify-email?token=${rawToken}`, lang), {
+      category: 'verification', dedupeKey: `verify:${userId}:${rawToken.slice(0, 12)}`,
+    });
 
   return {
     /**
@@ -59,12 +62,10 @@ export function createAuthService(deps: { db: Db; email: EmailService; env: Env 
         });
         await tx.insert(schema.userRoles).values({ userId: user.id, role: 'traveller' });
         const rawToken = await issueVerificationToken(tx, user.id);
-        return { userId: user.id, rawToken };
+        await queueVerification(tx, user.id, input.email, input.fullName, rawToken, input.preferredLanguage);
+        return { userId: user.id };
       });
-      if (!created) return null;
-      // TODO(Stage 4): replace direct send with a transactional-outbox job + retries.
-      await sendVerification(input.email, input.fullName, created.rawToken, input.preferredLanguage);
-      return created.userId;
+      return created?.userId ?? null;
     },
 
     /** Returns the user id on success, null on any failure (same response for all failures). */
@@ -116,8 +117,10 @@ export function createAuthService(deps: { db: Db; email: EmailService; env: Env 
         .innerJoin(schema.userProfiles, eq(schema.userProfiles.userId, schema.users.id))
         .where(eq(schema.users.id, userId));
       if (!row || row.verified) return;
-      const raw = await db.transaction((tx) => issueVerificationToken(tx, userId));
-      await sendVerification(row.email, row.name, raw, row.lang);
+      await db.transaction(async (tx) => {
+        const raw = await issueVerificationToken(tx, userId);
+        await queueVerification(tx, userId, row.email, row.name, raw, row.lang);
+      });
     },
 
     async getMe(userId: string) {

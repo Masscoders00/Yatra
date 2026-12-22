@@ -10,7 +10,6 @@ import type { Env } from './config/env.js';
 import { buildCorsOptions } from './config/cors.js';
 import { createDb } from './db/client.js';
 import { csrfProtection, loadUser } from './middleware/auth.js';
-import { createEmailService, type EmailService } from './modules/email/email.service.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { profilesRouter } from './modules/profiles/profiles.routes.js';
@@ -18,24 +17,23 @@ import { organizerAdminRouter, organizersRouter } from './modules/organizers/org
 import { createTripsService } from './modules/trips/trips.service.js';
 import { tripsAdminRouter, tripsRouter } from './modules/trips/trips.routes.js';
 import { applicationsRouter } from './modules/applications/applications.routes.js';
+import { emailAdminRouter } from './modules/email/email.admin.routes.js';
 import { selectionRouter } from './modules/selection/selection.routes.js';
 import { errorHandler, notFound } from './shared/errors.js';
 
 export interface AppDeps {
   env: Env;
   pool: pg.Pool;
-  email?: EmailService;
   rateLimits?: boolean;
 }
 
-export function createApp({ env, pool, email, rateLimits }: AppDeps) {
+export function createApp({ env, pool, rateLimits }: AppDeps) {
   const logger = pino({
     level: env.NODE_ENV === 'test' ? 'silent' : 'info',
     redact: ['req.headers.cookie', 'req.headers.authorization', 'req.headers["x-csrf-token"]'],
   });
   const db = createDb(pool);
-  const emailService = email ?? createEmailService(env, logger);
-  const auth = createAuthService({ db, email: emailService, env });
+  const auth = createAuthService({ db, env });
   const trips = createTripsService(db);
   const prod = env.NODE_ENV === 'production';
 
@@ -80,9 +78,9 @@ export function createApp({ env, pool, email, rateLimits }: AppDeps) {
   v1.use('/profiles', profilesRouter({ db }));
   v1.use('/organizers', organizersRouter({ db }));
   v1.use(applicationsRouter({ db }));
-  v1.use(selectionRouter({ db, email: emailService, env }));
+  v1.use(selectionRouter({ db, env }));
   v1.use('/trips', tripsRouter({ db, trips }));
-  v1.use('/admin', organizerAdminRouter({ db }), tripsAdminRouter({ db, trips }));
+  v1.use('/admin', organizerAdminRouter({ db }), tripsAdminRouter({ db, trips }), emailAdminRouter({ db }));
   app.use('/api/v1', v1);
 
   app.use((_req, _res, next) => next(notFound('Route not found')));

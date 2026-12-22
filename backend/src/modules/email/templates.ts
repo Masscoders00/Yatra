@@ -62,3 +62,36 @@ export function seatHoldEmail(
     html: `<p>${copy[lang].hello(escapeHtml(fullName))}</p><p>${escapeHtml(body)}</p><p><a href="${escapeHtml(link)}">${c.cta}</a></p>`,
   };
 }
+
+const simple = {
+  en: {
+    confirmedSubject: (t: string) => `Your seat on ${t} is confirmed`,
+    confirmedBody: (t: string, d: string) => `You're in! Your seat on "${t}" (starting ${d}) is confirmed. We'll remind you before departure.`,
+    reminderSubject: (t: string) => `Reminder: ${t} is coming up`,
+    reminder7: (t: string, d: string) => `"${t}" starts on ${d}, about a week from now. Time to check your packing list and travel plans.`,
+    reminder1: (t: string, d: string) => `"${t}" starts tomorrow (${d}). Have a great trip!`,
+    cta: 'View my trips',
+  },
+  hi: {
+    confirmedSubject: (t: string) => `${t} में आपकी सीट कन्फ़र्म है`,
+    confirmedBody: (t: string, d: string) => `बधाई! "${t}" (शुरुआत ${d}) में आपकी सीट कन्फ़र्म हो गई है। प्रस्थान से पहले हम आपको याद दिलाएँगे।`,
+    reminderSubject: (t: string) => `याद दिलाना: ${t} नज़दीक है`,
+    reminder7: (t: string, d: string) => `"${t}" ${d} को शुरू होगी, यानी लगभग एक सप्ताह बाद। अपनी पैकिंग और यात्रा योजना जाँच लें।`,
+    reminder1: (t: string, d: string) => `"${t}" कल (${d}) शुरू हो रही है। शुभ यात्रा!`,
+    cta: 'मेरी यात्राएँ देखें',
+  },
+} as const;
+
+function simpleEmail(to: string, name: string, subject: string, body: string, cta: string, link: string, lang: Lang): EmailMessage {
+  return {
+    to, subject,
+    text: `${copy[lang].hello(name)}\n\n${body}\n\n${link}`,
+    html: `<p>${copy[lang].hello(escapeHtml(name))}</p><p>${escapeHtml(body)}</p><p><a href="${escapeHtml(link)}">${cta}</a></p>`,
+  };
+}
+
+export const seatConfirmedEmail = (to: string, name: string, title: string, startDate: string, link: string, lang: Lang) =>
+  simpleEmail(to, name, simple[lang].confirmedSubject(title), simple[lang].confirmedBody(title, startDate), simple[lang].cta, link, lang);
+
+export const reminderEmail = (to: string, name: string, title: string, startDate: string, kind: '7d' | '1d', link: string, lang: Lang) =>
+  simpleEmail(to, name, simple[lang].reminderSubject(title), kind === '7d' ? simple[lang].reminder7(title, startDate) : simple[lang].reminder1(title, startDate), simple[lang].cta, link, lang);

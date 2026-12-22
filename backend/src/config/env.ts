@@ -23,6 +23,9 @@ const schema = z.object({
   SMTP_PORT: z.coerce.number().default(587),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
+  // Run the background worker inside the API process. Default: on in development, off in production
+  // (production runs `npm run worker` as its own process). "false" disables it explicitly.
+  RUN_WORKER: z.enum(['true', 'false']).optional(),
   EMAIL_FROM: z.string().default('YATRA <no-reply@yatra.example>'),
 });
 

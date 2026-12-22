@@ -15,7 +15,15 @@ Monorepo (npm workspaces). Source of truth for design: `YATRA_Architecture.md`.
 5. Optional first admin: set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `backend/.env`, then `npm run db:seed`
 6. Run `npm run dev:backend` and `npm run dev:frontend` in two terminals → http://localhost:5173
 
-Without SMTP settings, emails (e.g. the verification link) are printed in the API console.
+Emails go through a transactional outbox (`email_outbox`) and are sent by a background worker with retries
+(exponential backoff, 6 attempts, then dead-letter). In development the worker runs inside the API
+(`RUN_WORKER` defaults to true). In production run it as its own process: `npm run worker:prod -w @yatra/backend`
+(or set `RUN_WORKER=true` on the API for a single-instance setup). Without SMTP settings, emails are printed in
+the console instead. The worker also expires seat holds and promotes the waitlist, closes applications after their
+deadline, and queues 7-day and 24-hour trip reminders.
+
+**SMTP (Brevo free tier):** create an account → SMTP & API → SMTP → generate an SMTP key, then set `SMTP_HOST=smtp-relay.brevo.com`,
+`SMTP_PORT=587`, `SMTP_USER` (login shown there), `SMTP_PASS` (the key) and `EMAIL_FROM` (a sender you verified in Brevo).
 
 ## Commands
 
@@ -44,6 +52,7 @@ credentials and the `X-CSRF-Token` header are allowed.
 | Trips (organizer) | `POST /trips`, `GET /trips/mine`, `PATCH /trips/:id` (drafts only), `POST /trips/:id/submit`, `/withdraw`, `/close-applications`, `/cancel` |
 | Discovery (public) | `GET /trips?q=&state=&category=&pace=&accommodation=&interests=a,b&dateFrom=&dateTo=&budgetMin=&budgetMax=&lat=&lng=&radiusKm=&sort=&page=&pageSize=`, `GET /trips/:id` |
 | Selection (Stage 3) | `POST /applications/:id/select` (organizer, 30-min hold), `/confirm`, `/cancel-seat` (traveller). `GET /trips/:id/applications` now includes advisory compatibility and seat counts |
+| Admin email ops | `GET /admin/email-outbox?status=dead` (delivery status, recent jobs), `POST /admin/email-outbox/:id/resend` (audited) |
 | Admin | `GET /admin/organizer-applications`, `POST /admin/organizer-applications/:id/decision`, `GET /admin/trips`, `POST /admin/trips/:id/approve`, `/reject`, `/cancel` |
 
 All non-GET requests need the `x-csrf-token` header (from `GET /auth/csrf` or the login response).
