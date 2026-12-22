@@ -184,7 +184,12 @@
     "title": "My applications",
     "empty": "You haven't applied to any trips yet.",
     "withdraw": "Withdraw",
-    "submitted": "Applied on"
+    "submitted": "Applied on",
+    "confirm": "Confirm my seat",
+    "cancelSeat": "Give up seat",
+    "holdUntil": "Confirm before",
+    "confirmedSeat": "Your seat is confirmed",
+    "holdExpired": "Your hold has expired"
   },
   "applicants": {
     "title": "Applicants",
@@ -198,6 +203,11 @@
     "experience": "Experience",
     "pace": "Preferred pace",
     "interests": "Interests",
-    "back": "Back to my trips"
+    "back": "Back to my trips",
+    "select": "Select (hold seat 30 min)",
+    "seats": "Seats",
+    "seatsLine": "{{confirmed}} confirmed · {{held}} on hold · {{max}} total",
+    "compat": "Compatibility (advisory, you decide)",
+    "held": "Seat held — waiting for traveller to confirm"
   }
 }

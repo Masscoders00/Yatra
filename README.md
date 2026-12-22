@@ -7,8 +7,8 @@ Monorepo (npm workspaces). Source of truth for design: `YATRA_Architecture.md`.
 
 ## First-time setup
 
-1. Create a free project at https://supabase.com. Copy the database connection string
-   (Project Settings → Database → Connection string → URI).
+1. Create a free project at https://supabase.com. Copy the **Session pooler** connection string
+   (Project → Connect → Session pooler). No local Docker is needed for development.
 2. `cp backend/.env.example backend/.env` and fill in `DATABASE_URL` and `SESSION_SECRET`.
 3. `npm install`
 4. `npm run db:migrate` (enables PostGIS, creates the session table, applies migrations)
@@ -43,6 +43,12 @@ credentials and the `X-CSRF-Token` header are allowed.
 | Organizer onboarding | `POST /organizers/applications`, `GET /organizers/applications/me` |
 | Trips (organizer) | `POST /trips`, `GET /trips/mine`, `PATCH /trips/:id` (drafts only), `POST /trips/:id/submit`, `/withdraw`, `/close-applications`, `/cancel` |
 | Discovery (public) | `GET /trips?q=&state=&category=&pace=&accommodation=&interests=a,b&dateFrom=&dateTo=&budgetMin=&budgetMax=&lat=&lng=&radiusKm=&sort=&page=&pageSize=`, `GET /trips/:id` |
+| Selection (Stage 3) | `POST /applications/:id/select` (organizer, 30-min hold), `/confirm`, `/cancel-seat` (traveller). `GET /trips/:id/applications` now includes advisory compatibility and seat counts |
 | Admin | `GET /admin/organizer-applications`, `POST /admin/organizer-applications/:id/decision`, `GET /admin/trips`, `POST /admin/trips/:id/approve`, `/reject`, `/cancel` |
 
 All non-GET requests need the `x-csrf-token` header (from `GET /auth/csrf` or the login response).
+
+## Deployment (Docker)
+
+Docker is used only for deployment: `docker build -f backend/Dockerfile -t yatra-api .` (run from the repo root).
+The container applies migrations on start, then serves the API on `PORT`. Set the `.env` values as host environment variables.

@@ -179,3 +179,29 @@ export const applicationDecisions = pgTable(
   },
   (t) => [index('app_decisions_app_idx').on(t.applicationId, t.createdAt)],
 );
+
+export const reservationStatus = pgEnum('reservation_status', ['held', 'confirmed', 'expired', 'cancelled']);
+
+/**
+ * A seat for an applicant. PostgreSQL is the authority for capacity: seats in use =
+ * confirmed + held rows whose hold has not expired. All changes lock the trip row first.
+ */
+export const reservations = pgTable(
+  'reservations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tripId: uuid('trip_id').notNull().references(() => trips.id, { onDelete: 'cascade' }),
+    applicationId: uuid('application_id').notNull().references(() => applications.id, { onDelete: 'cascade' }),
+    applicantId: uuid('applicant_id').notNull().references(() => users.id),
+    status: reservationStatus('status').notNull().default('held'),
+    holdExpiresAt: timestamp('hold_expires_at', { withTimezone: true }).notNull(),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    releasedAt: timestamp('released_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    // At most one live (held/confirmed) seat per application.
+    uniqueIndex('reservations_one_live_uidx').on(t.applicationId).where(sql`${t.status} in ('held','confirmed')`),
+    index('reservations_trip_idx').on(t.tripId, t.status),
+  ],
+);

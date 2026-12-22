@@ -1,11 +1,12 @@
 import { Router, type Request } from 'express';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { schema } from '../../db/client.js';
 import { requireAuth, requireVerifiedEmail } from '../../middleware/auth.js';
 import { AppError, notFound } from '../../shared/errors.js';
 import { audit } from '../audit/audit.service.js';
+import { evaluateCompatibility, summarize, type TravellerFacts } from '../selection/compatibility.js';
 import {
   APPLICATION_POLICY_VERSION, REVIEWABLE_TRIP_STATUSES, canDecide, canWithdraw, decisionTarget, validateAnswers,
   type AppStatus,
@@ -92,9 +93,12 @@ export function applicationsRouter({ db }: { db: Db }): Router {
         destination: trips.destinationName,
         startDate: trips.startDate,
         tripStatus: trips.status,
+        seatStatus: schema.reservations.status,
+        holdExpiresAt: schema.reservations.holdExpiresAt,
       })
       .from(applications)
       .innerJoin(trips, eq(trips.id, applications.tripId))
+      .leftJoin(schema.reservations, and(eq(schema.reservations.applicationId, applications.id), inArray(schema.reservations.status, ['held', 'confirmed'])))
       .where(eq(applications.applicantId, req.user!.id))
       .orderBy(desc(applications.createdAt));
     res.json({ applications: rows });
@@ -134,7 +138,7 @@ export function applicationsRouter({ db }: { db: Db }): Router {
   r.get('/trips/:tripId/applications', requireAuth, async (req, res) => {
     const tripId = uuid.parse(req.params.tripId);
     const status = z.enum(schema.applicationStatus.enumValues).optional().parse(req.query.status ?? undefined);
-    const [trip] = await db.select({ id: trips.id }).from(trips).where(and(eq(trips.id, tripId), eq(trips.organizerId, req.user!.id)));
+    const [trip] = await db.select().from(trips).where(and(eq(trips.id, tripId), eq(trips.organizerId, req.user!.id)));
     if (!trip) throw notFound('Trip not found');
     // Applicant email/phone are never returned; organizers see only the application snapshot.
     const rows = await db
@@ -142,7 +146,16 @@ export function applicationsRouter({ db }: { db: Db }): Router {
       .from(applications)
       .where(and(eq(applications.tripId, tripId), status ? eq(applications.status, status) : inArray(applications.status, ['submitted', 'shortlisted', 'waitlisted', 'selected', 'declined'])))
       .orderBy(applications.createdAt);
-    res.json({ applications: rows });
+    const withCompat = rows.map((a) => {
+      const prefs = ((a.profile as { preferences?: TravellerFacts }).preferences ?? {}) as TravellerFacts;
+      const factors = evaluateCompatibility(trip, prefs);
+      return { ...a, compatibility: { factors, summary: summarize(factors) } };
+    });
+    const [seatRow] = await db.select({
+      confirmed: sql<number>`count(*) filter (where ${schema.reservations.status} = 'confirmed')::int`,
+      held: sql<number>`count(*) filter (where ${schema.reservations.status} = 'held' and ${schema.reservations.holdExpiresAt} > now())::int`,
+    }).from(schema.reservations).where(eq(schema.reservations.tripId, tripId));
+    res.json({ applications: withCompat, seats: { max: trip.maxGroupSize, confirmed: seatRow?.confirmed ?? 0, held: seatRow?.held ?? 0 } });
   });
 
   // Organizer decision: shortlist / waitlist / decline (selecting a seat arrives with seat holds).

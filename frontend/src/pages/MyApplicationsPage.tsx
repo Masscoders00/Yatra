@@ -7,6 +7,7 @@ import { Button, ErrorText, StatusBadge } from '../components/ui';
 interface MyApplication {
   id: string; status: string; createdAt: string;
   tripId: string; tripTitle: string; destination: string; startDate: string; tripStatus: string;
+  seatStatus: 'held' | 'confirmed' | null; holdExpiresAt: string | null;
 }
 
 export function MyApplicationsPage() {
@@ -17,10 +18,16 @@ export function MyApplicationsPage() {
     mutationFn: (id: string) => api(`/applications/${id}/withdraw`, { method: 'POST', body: {} }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['my-applications'] }),
   });
+  const seatAction = (path: 'confirm' | 'cancel-seat') => ({
+    mutationFn: (id: string) => api(`/applications/${id}/${path}`, { method: 'POST', body: {} }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['my-applications'] }),
+  });
+  const confirm = useMutation(seatAction('confirm'));
+  const cancelSeat = useMutation(seatAction('cancel-seat'));
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">{t('myApps.title')}</h1>
-      <ErrorText error={q.error ?? withdraw.error} />
+      <ErrorText error={q.error ?? withdraw.error ?? confirm.error ?? cancelSeat.error} />
       {q.data?.applications.length === 0 && <p className="text-stone-600">{t('myApps.empty')}</p>}
       <ul className="space-y-3">
         {q.data?.applications.map((a) => (
@@ -31,6 +38,23 @@ export function MyApplicationsPage() {
             </div>
             <p className="text-sm text-stone-600">{a.destination} · {a.startDate}</p>
             <p className="text-xs text-stone-500">{t('myApps.submitted')} {new Date(a.createdAt).toLocaleDateString()}</p>
+            {a.seatStatus === 'confirmed' && (
+              <div className="mt-3 space-y-2">
+                <p className="text-sm font-medium text-green-800">{t('myApps.confirmedSeat')}</p>
+                <Button variant="secondary" onClick={() => cancelSeat.mutate(a.id)}>{t('myApps.cancelSeat')}</Button>
+              </div>
+            )}
+            {a.seatStatus === 'held' && a.holdExpiresAt && (
+              new Date(a.holdExpiresAt) > new Date() ? (
+                <div className="mt-3 space-y-2">
+                  <p className="text-sm font-medium text-amber-800">{t('myApps.holdUntil')} {new Date(a.holdExpiresAt).toLocaleTimeString()}</p>
+                  <div className="flex gap-2">
+                    <Button onClick={() => confirm.mutate(a.id)} disabled={confirm.isPending}>{t('myApps.confirm')}</Button>
+                    <Button variant="secondary" onClick={() => cancelSeat.mutate(a.id)}>{t('myApps.cancelSeat')}</Button>
+                  </div>
+                </div>
+              ) : <p className="mt-3 text-sm text-red-700">{t('myApps.holdExpired')}</p>
+            )}
             {['submitted', 'shortlisted', 'waitlisted'].includes(a.status) && (
               <div className="mt-3"><Button variant="secondary" onClick={() => withdraw.mutate(a.id)}>{t('myApps.withdraw')}</Button></div>
             )}

@@ -18,6 +18,7 @@ import { organizerAdminRouter, organizersRouter } from './modules/organizers/org
 import { createTripsService } from './modules/trips/trips.service.js';
 import { tripsAdminRouter, tripsRouter } from './modules/trips/trips.routes.js';
 import { applicationsRouter } from './modules/applications/applications.routes.js';
+import { selectionRouter } from './modules/selection/selection.routes.js';
 import { errorHandler, notFound } from './shared/errors.js';
 
 export interface AppDeps {
@@ -79,6 +80,7 @@ export function createApp({ env, pool, email, rateLimits }: AppDeps) {
   v1.use('/profiles', profilesRouter({ db }));
   v1.use('/organizers', organizersRouter({ db }));
   v1.use(applicationsRouter({ db }));
+  v1.use(selectionRouter({ db, email: emailService, env }));
   v1.use('/trips', tripsRouter({ db, trips }));
   v1.use('/admin', organizerAdminRouter({ db }), tripsAdminRouter({ db, trips }));
   app.use('/api/v1', v1);

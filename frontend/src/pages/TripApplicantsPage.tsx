@@ -8,17 +8,27 @@ import { Button, ErrorText, StatusBadge } from '../components/ui';
 interface Applicant {
   id: string; status: string; createdAt: string; expectations: string;
   answers: { questionId: string; label: string; answer: string | boolean | null }[];
+  compatibility: { factors: { factor: string; result: 'match' | 'partial' | 'mismatch' | 'unknown'; reason: string }[] };
   profile: { fullName?: string; preferences?: { experience?: string; pace?: string; interests?: string[] } };
 }
+
+const RESULT_STYLE = {
+  match: 'bg-green-100 text-green-800', partial: 'bg-amber-100 text-amber-800',
+  mismatch: 'bg-red-100 text-red-800', unknown: 'bg-stone-100 text-stone-600',
+} as const;
 
 export function TripApplicantsPage() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['applicants', id], queryFn: () => api<{ applications: Applicant[] }>(`/trips/${id}/applications`) });
+  const q = useQuery({ queryKey: ['applicants', id], queryFn: () => api<{ applications: Applicant[]; seats: { max: number; confirmed: number; held: number } }>(`/trips/${id}/applications`) });
   const decide = useMutation({
     mutationFn: (v: { appId: string; decision: string; reason?: string }) =>
       api(`/applications/${v.appId}/decision`, { method: 'POST', body: { decision: v.decision, reason: v.reason } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['applicants', id] }),
+  });
+  const select = useMutation({
+    mutationFn: (appId: string) => api(`/applications/${appId}/select`, { method: 'POST', body: {} }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['applicants', id] }),
   });
   const [declining, setDeclining] = useState<string | null>(null);
@@ -28,7 +38,8 @@ export function TripApplicantsPage() {
     <div className="space-y-4">
       <Link to="/organizer/trips" className="text-sm text-teal-700 underline">{t('applicants.back')}</Link>
       <h1 className="text-2xl font-bold">{t('applicants.title')}</h1>
-      <ErrorText error={q.error ?? decide.error} />
+      <ErrorText error={q.error ?? decide.error ?? select.error} />
+      {q.data && <p className="text-sm text-stone-600">{t('applicants.seats')}: {t('applicants.seatsLine', q.data.seats)}</p>}
       {q.data?.applications.length === 0 && <p className="text-stone-600">{t('applicants.empty')}</p>}
       <ul className="space-y-3">
         {q.data?.applications.map((a) => {
@@ -58,9 +69,22 @@ export function TripApplicantsPage() {
                   <div><dt className="font-medium">{t('applicants.expectations')}</dt><dd className="text-stone-700">{a.expectations}</dd></div>
                 )}
               </dl>
+              <details className="text-sm">
+                <summary className="cursor-pointer font-medium">{t('applicants.compat')}</summary>
+                <ul className="mt-1 space-y-0.5">
+                  {a.compatibility.factors.map((f) => (
+                    <li key={f.factor}>
+                      <span className={`mr-2 rounded px-1.5 py-0.5 text-xs font-medium ${RESULT_STYLE[f.result]}`}>{f.result}</span>
+                      <span className="capitalize">{f.factor}</span>: <span className="text-stone-600">{f.reason}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+              {a.status === 'selected' && <p className="text-sm text-teal-800">{t('applicants.held')}</p>}
               {open && (
                 <div className="flex flex-wrap gap-2">
-                  {a.status !== 'shortlisted' && <Button onClick={() => decide.mutate({ appId: a.id, decision: 'shortlist' })}>{t('applicants.shortlist')}</Button>}
+                  <Button onClick={() => select.mutate(a.id)} disabled={select.isPending}>{t('applicants.select')}</Button>
+                  {a.status !== 'shortlisted' && <Button variant="secondary" onClick={() => decide.mutate({ appId: a.id, decision: 'shortlist' })}>{t('applicants.shortlist')}</Button>}
                   {a.status !== 'waitlisted' && <Button variant="secondary" onClick={() => decide.mutate({ appId: a.id, decision: 'waitlist' })}>{t('applicants.waitlist')}</Button>}
                   <Button variant="danger" onClick={() => { setDeclining(a.id); setReason(''); }}>{t('applicants.decline')}</Button>
                 </div>
