@@ -1,21 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
+import { useMyApplications } from '../features/auth/useMyApplications';
 import { Button, ErrorText, StatusBadge } from '../components/ui';
-
-interface MyApplication {
-  id: string; status: string; createdAt: string;
-  tripId: string; tripTitle: string; destination: string; startDate: string; tripStatus: string;
-  seatStatus: 'held' | 'confirmed' | null; holdExpiresAt: string | null;
-}
 
 const SEAT_OPEN = ['published', 'applications_closed', 'selection', 'confirmed'];
 
 export function MyApplicationsPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['my-applications'], queryFn: () => api<{ applications: MyApplication[] }>('/applications/me') });
+  const q = useMyApplications();
   const withdraw = useMutation({
     mutationFn: (id: string) => api(`/applications/${id}/withdraw`, { method: 'POST', body: {} }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['my-applications'] }),

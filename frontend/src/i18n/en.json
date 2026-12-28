@@ -32,7 +32,10 @@
     "step3Text": "If you are selected, you have 30 minutes to confirm.",
     "organizeTitle": "Do you run group trips?",
     "organizeText": "List your trips and choose who joins.",
-    "organizeCta": "Apply as an organizer"
+    "organizeCta": "Apply as an organizer",
+    "upcoming": "Upcoming small group trips",
+    "upcomingText": "Choose a trip and apply to join.",
+    "seeAll": "See all {{n}} trips"
   },
   "auth": {
     "email": "Email",
@@ -137,7 +140,13 @@
     "history": "History",
     "kmAway": "{{km}} km away",
     "paymentNote": "Payment, cancellations and refunds are handled directly by the trip operator named above, not by YATRA.",
-    "organizerReviews": "Reviews of this organizer"
+    "organizerReviews": "Reviews of this organizer",
+    "from": "From: {{city}}",
+    "contribution": "Trip contribution",
+    "applied": "Applied",
+    "applyToJoin": "Apply to join",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days"
   },
   "profile": {
     "title": "Travel preferences",
@@ -487,5 +496,11 @@
     "enterTitle": "Enter your code",
     "restart": "Start again",
     "staffBanner": "Your account can manage other people. Protect it with two-step sign-in."
+  },
+  "role": {
+    "admin": "Administrator",
+    "moderator": "Moderator",
+    "organizer": "Organizer",
+    "traveller": "Traveller"
   }
 }

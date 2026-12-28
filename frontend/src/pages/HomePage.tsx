@@ -1,11 +1,16 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { TripCard } from '../components/TripCard';
+import { api } from '../lib/api';
+import type { Trip } from '../lib/types';
 import { useMe } from '../features/auth/useAuth';
 
 export function HomePage() {
   const { t } = useTranslation();
   const { data: me } = useMe();
   const navigate = useNavigate();
+  const trips = useQuery({ queryKey: ['trips', 'home'], queryFn: () => api<{ items: Trip[]; total: number }>('/trips?pageSize=6') });
   const organizer = me?.roles.includes('organizer');
   const search = (form: FormData) => {
     const params = new URLSearchParams();
@@ -43,14 +48,26 @@ export function HomePage() {
         <h2 className="text-center text-3xl font-bold text-teal-900">{t('home.stepsTitle')}</h2>
         <ol className="mt-8 grid gap-6 sm:grid-cols-3">
           {([1, 2, 3] as const).map((n) => (
-            <li key={n} className="rounded-lg bg-white p-6 shadow-md">
-              <span aria-hidden className="flex h-10 w-10 items-center justify-center rounded bg-teal-800 text-lg font-bold text-white">{n}</span>
+            <li key={n} className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm">
+              <span aria-hidden className={`flex h-10 w-10 items-center justify-center rounded-lg text-lg font-bold text-teal-900 ${['bg-teal-100', 'bg-gold-300', 'bg-lime-400'][n - 1]}`}>{n}</span>
               <h3 className="mt-4 font-semibold text-teal-900">{t(`home.step${n}Title`)}</h3>
               <p className="mt-1 text-stone-600">{t(`home.step${n}Text`)}</p>
             </li>
           ))}
         </ol>
-        <div className="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-gold-400 p-6 text-teal-900">
+        {!!trips.data?.items.length && (
+          <section className="mt-16">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-3xl font-bold text-teal-900">{t('home.upcoming')}</h2>
+                <p className="mt-1 text-stone-600">{t('home.upcomingText')}</p>
+              </div>
+              {trips.data.total > trips.data.items.length && <Link to="/trips" className="font-semibold text-teal-700 underline">{t('home.seeAll', { n: trips.data.total })}</Link>}
+            </div>
+            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{trips.data.items.map((x) => <TripCard key={x.id} trip={x} />)}</div>
+          </section>
+        )}
+        <div className="mt-16 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-gold-400 p-6 text-teal-900">
           <div>
             <h2 className="text-2xl font-bold">{t('home.organizeTitle')}</h2>
             <p>{t('home.organizeText')}</p>

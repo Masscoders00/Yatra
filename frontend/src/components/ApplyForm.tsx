@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import type { Trip } from '../lib/types';
 import { Button, ErrorText, SelectField, StatusBadge, TextArea } from './ui';
 import { useMe } from '../features/auth/useAuth';
+import { useMyApplications } from '../features/auth/useMyApplications';
 
 export function ApplyForm({ trip }: { trip: Trip }) {
   const { t } = useTranslation();
@@ -14,11 +15,8 @@ export function ApplyForm({ trip }: { trip: Trip }) {
   const [answers, setAnswers] = useState<Record<string, string | boolean>>({});
   const [expectations, setExpectations] = useState('');
   const [accept, setAccept] = useState(false);
-  const mine = useQuery({
-    queryKey: ['my-applications'], enabled: !!me,
-    queryFn: () => api<{ applications: { tripId: string; status: string }[] }>('/applications/me'),
-  });
-  const existing = mine.data?.applications.find((a) => a.tripId === trip.id);
+  const mine = useMyApplications();
+  const existing = mine.data?.applications.find((a) => a.tripId === trip.id && a.status !== 'withdrawn');
   const apply = useMutation({
     mutationFn: () =>
       api(`/trips/${trip.id}/applications`, { method: 'POST', body: { answers, expectations, acceptTerms: accept } }),

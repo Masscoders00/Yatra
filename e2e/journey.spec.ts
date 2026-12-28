@@ -72,6 +72,9 @@ test('a trip from organizer sign-up to reviews', async ({ browser }) => {
       await expect(p.getByText('Application submitted.')).toBeVisible();
     }
     await shot(asha!, 'trip-detail');
+    await bina!.goto('/');
+    await expect(bina!.getByRole('article').filter({ hasText: title }).getByText('Applied')).toBeVisible();
+    await shot(bina!, 'home-trips');
     await asha!.reload();
     await expect(asha!.getByText('You have applied for this trip.')).toBeVisible();
   });
