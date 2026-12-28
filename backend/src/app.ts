@@ -1,3 +1,4 @@
+import path from 'node:path';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -32,6 +33,19 @@ export interface AppDeps {
   rateLimits?: boolean;
 }
 
+/** The built single-page website: hashed files are cached for good, every other address gets the page itself. */
+function website(dir: string) {
+  const root = path.resolve(dir);
+  const r = express.Router();
+  r.use('/assets', express.static(path.join(root, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
+  r.use(express.static(root, { index: false }));
+  r.get('/{*splat}', (req, res, next) => {
+    if (req.path === '/api' || req.path.startsWith('/api/')) return next();
+    res.set('Cache-Control', 'no-cache').sendFile(path.join(root, 'index.html'));
+  });
+  return r;
+}
+
 export function createApp({ env, pool, rateLimits }: AppDeps) {
   const logger = pino({
     level: env.NODE_ENV === 'test' ? 'silent' : 'info',
@@ -48,7 +62,10 @@ export function createApp({ env, pool, rateLimits }: AppDeps) {
   app.disable('x-powered-by');
 
   app.use(pinoHttp({ logger }));
-  app.use(helmet());
+  app.use(helmet({
+    contentSecurityPolicy: { directives: { upgradeInsecureRequests: prod ? [] : null } }, // tests run over plain http
+  }));
+  if (env.WEB_DIR) app.use(website(env.WEB_DIR)); // before sessions: pages and scripts need no database
   const corsOptions = buildCorsOptions(env.WEB_ORIGIN);
   app.use(cors(corsOptions));
   app.options('/{*splat}', cors(corsOptions)); // answer preflights before any other middleware

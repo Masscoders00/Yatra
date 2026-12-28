@@ -2,13 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
-import { PACES, type Trip } from '../lib/types';
+import { ACCOMMODATIONS, PACES, type Trip } from '../lib/types';
 import { Button, ErrorText, SelectField } from '../components/ui';
 import { Field } from '../components/Field';
 import { TripCard } from '../components/TripCard';
 
 interface Result { items: Trip[]; page: number; pageSize: number; total: number }
-const FILTERS = ['q', 'state', 'pace', 'budgetMax', 'sort'] as const;
+const FILTERS = ['q', 'state', 'departureCity', 'dateFrom', 'dateTo', 'pace', 'accommodation', 'budgetMax', 'sort'] as const;
 
 export function ExplorePage() {
   const { t } = useTranslation();
@@ -37,11 +37,19 @@ export function ExplorePage() {
     <div>
       <h1 className="mb-4 text-2xl font-bold">{t('explore.title')}</h1>
       <form
+        key={params.toString()}
         onSubmit={(e) => { e.preventDefault(); apply(new FormData(e.currentTarget)); }}
-        className="mb-6 grid gap-3 rounded-lg border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5"
+        className="mb-6 grid gap-3 rounded-lg border border-stone-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-3"
       >
         <Field label={t('explore.search')} name="q" defaultValue={params.get('q') ?? ''} />
         <Field label={t('explore.state')} name="state" defaultValue={params.get('state') ?? ''} />
+        <Field label={t('trip.departure')} name="departureCity" defaultValue={params.get('departureCity') ?? ''} />
+        <Field label={t('explore.dateFrom')} name="dateFrom" type="date" defaultValue={params.get('dateFrom') ?? ''} />
+        <Field label={t('explore.dateTo')} name="dateTo" type="date" defaultValue={params.get('dateTo') ?? ''} />
+        <SelectField label={t('trip.accommodation')} name="accommodation" defaultValue={params.get('accommodation') ?? ''}>
+          <option value="">{t('explore.any')}</option>
+          {ACCOMMODATIONS.map((a) => <option key={a} value={a}>{t(`accommodation.${a}`)}</option>)}
+        </SelectField>
         <SelectField label={t('trip.pace')} name="pace" defaultValue={params.get('pace') ?? ''}>
           <option value="">{t('explore.any')}</option>
           {PACES.map((p) => <option key={p} value={p}>{t(`pace.${p}`)}</option>)}
@@ -53,7 +61,7 @@ export function ExplorePage() {
           <option value="price_desc">{t('explore.sortPriceDesc')}</option>
           <option value="newest">{t('explore.sortNewest')}</option>
         </SelectField>
-        <div className="sm:col-span-2 lg:col-span-5"><Button type="submit">{t('explore.apply')}</Button></div>
+        <div className="sm:col-span-2 lg:col-span-3"><Button type="submit">{t('explore.apply')}</Button></div>
       </form>
 
       <ErrorText error={search.error} />

@@ -20,10 +20,10 @@ const inline = (env.RUN_WORKER ?? (env.NODE_ENV === 'production' ? 'false' : 'tr
 const worker = inline ? startWorker({ db: createDb(pool), env, email: createEmailService(env, console) }) : undefined;
 if (inline) console.log('Background worker running in-process');
 
-function shutdown() {
-  worker?.stop();
+async function shutdown() {
   chatSocket.close();
+  await worker?.stop();
   server.close(() => void pool.end().then(() => process.exit(0)));
 }
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
+process.on('SIGTERM', () => void shutdown());
+process.on('SIGINT', () => void shutdown());

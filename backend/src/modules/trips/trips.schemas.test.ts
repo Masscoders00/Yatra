@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createTripSchema, discoverySchema, submitIssues } from './trips.schemas.js';
+import { createTripSchema, discoverySchema, submitIssues, updateTripSchema } from './trips.schemas.js';
 
 const valid = {
   title: 'Weekend in Rishikesh', summary: 'Rafting and yoga by the Ganges',
@@ -43,5 +43,11 @@ describe('discoverySchema', () => {
   it('requires geo params together', () => {
     expect(discoverySchema.safeParse({ lat: '28.6' }).success).toBe(false);
     expect(discoverySchema.safeParse({ lat: '28.6', lng: '77.2', radiusKm: '200', sort: 'distance' }).success).toBe(true);
+  });
+});
+
+describe('updateTripSchema', () => {
+  it('leaves out fields that were not sent, so an edit cannot erase them', () => {
+    expect(updateTripSchema.parse({ title: 'New title' })).toEqual({ title: 'New title' });
   });
 });

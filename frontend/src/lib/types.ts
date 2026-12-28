@@ -26,6 +26,7 @@ export interface Trip {
   groupSize: { min: number; max: number };
   organizer: { displayName: string | null };
   distanceKm?: number;
+  isOwner?: boolean;
   history?: { id: string; fromStatus: string | null; toStatus: string; note: string | null; createdAt: string }[];
 }
 

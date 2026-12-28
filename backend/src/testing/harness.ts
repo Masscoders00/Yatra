@@ -11,7 +11,7 @@ export const env = loadEnv();
 const ssl = /localhost|127\.0\.0\.1/.test(env.DATABASE_URL) ? false : { rejectUnauthorized: false };
 
 /** Every test file gets its own throwaway schema, so real data is never read or changed. */
-export async function tempDatabase() {
+export async function tempDatabase(max = 2) {
   const name = `itest_${randomUUID().slice(0, 8)}`;
   // Connects only while needed: hosted databases allow few connections and test files run in parallel.
   const admin = async (sql: string) => {
@@ -21,7 +21,7 @@ export async function tempDatabase() {
   };
   await admin(`create schema ${name}`);
   const pool = new pg.Pool({
-    connectionString: env.DATABASE_URL, ssl, max: 2,
+    connectionString: env.DATABASE_URL, ssl, max,
     onConnect: async (c: pg.ClientBase) => { await c.query(`set search_path to ${name}, public, extensions`); },
   } as pg.PoolConfig);
   const drop = async () => { await pool.end(); await admin(`drop schema ${name} cascade`); };

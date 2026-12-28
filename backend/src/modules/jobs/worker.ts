@@ -13,8 +13,8 @@ export interface Logger { info: (...a: unknown[]) => void; error: (...a: unknown
  * restart loses nothing: the next tick finds whatever is due. Each job is isolated, so one failing
  * job never stops the others. Safe to run alongside the API or as a separate process/instance.
  */
-export function startWorker(deps: { db: Db; env: Env; email: EmailService; log?: Logger; tickMs?: number }) {
-  const { db, env, email, log = console, tickMs = 5_000 } = deps;
+export function startWorker(deps: { db: Db; env: Env; email: EmailService; log?: Logger; tickMs?: number; slowTickMs?: number }) {
+  const { db, env, email, log = console, tickMs = 5_000, slowTickMs = 60_000 } = deps;
   let stopped = false;
   let timer: NodeJS.Timeout | undefined;
   let lastSlow = 0;
@@ -42,8 +42,8 @@ export function startWorker(deps: { db: Db; env: Env; email: EmailService; log?:
     } catch (e) {
       log.error(`[worker] tick failed: ${sanitizeError(e)}`);
     }
-    // Slow path once a minute, recorded in job_runs.
-    if (Date.now() - lastSlow >= 60_000) {
+    // Slow path once a minute by default, recorded in job_runs.
+    if (Date.now() - lastSlow >= slowTickMs) {
       lastSlow = Date.now();
       await run('close_applications', () => closeExpiredApplications(db));
       await run('progress_trips', () => progressTrips(db));
@@ -59,11 +59,13 @@ export function startWorker(deps: { db: Db; env: Env; email: EmailService; log?:
 
   async function loop() {
     if (stopped) return;
-    await tick();
-    if (!stopped) timer = setTimeout(() => void loop(), tickMs);
+    // A database outage must not take the process down; the next tick tries again.
+    try { await tick(); } catch (e) { log.error(`[worker] tick failed: ${sanitizeError(e)}`); }
+    if (!stopped) timer = setTimeout(() => { running = loop(); }, tickMs);
   }
-  void loop();
+  let running = loop();
 
-  return { stop: () => { stopped = true; if (timer) clearTimeout(timer); } };
+  /** Resolves once the tick in progress has finished, so the pool can be closed safely. */
+  return { stop: async () => { stopped = true; if (timer) clearTimeout(timer); await running; } };
 }
 import { sql } from 'drizzle-orm';

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Field } from '../components/Field';
 import { ApiError } from '../lib/api';
@@ -7,17 +7,18 @@ import { useLogin, useMe } from '../features/auth/useAuth';
 
 export function LoginPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  // Set by our own links only, so it is always a page inside the app.
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '/';
   const { data: me } = useMe();
   const login = useLogin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  if (me) return <Navigate to="/" replace />;
+  if (me) return <Navigate to={from} replace />;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    login.mutate({ email, password }, { onSuccess: () => navigate('/') });
+    login.mutate({ email, password });
   };
   const message = login.error
     ? login.error instanceof ApiError && login.error.status === 401

@@ -19,6 +19,7 @@ import { CancelDeletionPage, ForgotPasswordPage, ResetPasswordPage } from './pag
 import { LegalPage } from './pages/LegalPage';
 import { PrivacyCentrePage } from './pages/PrivacyCentrePage';
 import { SystemPage } from './pages/SystemPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { AdminPage } from './pages/AdminPage';
 
 export function App() {
@@ -48,6 +49,7 @@ export function App() {
         <Route path="applications" element={<RequireRole><MyApplicationsPage /></RequireRole>} />
         <Route path="organizer/trips/:id/applicants" element={<RequireRole role="organizer"><TripApplicantsPage /></RequireRole>} />
         <Route path="admin" element={<RequireRole role="admin"><AdminPage /></RequireRole>} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );

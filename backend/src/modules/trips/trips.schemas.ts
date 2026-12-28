@@ -20,16 +20,18 @@ const question = z
 const questions = z
   .array(question)
   .max(10)
-  .default([])
   .refine((qs) => new Set(qs.map((q) => q.id)).size === qs.length, "Question ids must be unique");
 
+const interests = z.array(text(1, 40)).max(10).transform((a) => [...new Set(a.map((s) => s.toLowerCase()))]);
+const timezone = z.string().min(3).max(50);
+
 export const tripFields = z.object({
-  questions,
+  questions: questions.default([]),
   title: text(3, 120),
   summary: text(10, 280),
   description: text(20, 5000),
   category: text(2, 50).transform((s) => s.toLowerCase()),
-  interests: z.array(text(1, 40)).max(10).default([]).transform((a) => [...new Set(a.map((s) => s.toLowerCase()))]),
+  interests: interests.default([]),
   pace: z.enum(['relaxed', 'moderate', 'fast']),
   accommodation: z.enum(['hostel', 'budget_hotel', 'comfort_hotel', 'homestay', 'camping']),
   destinationName: text(2, 100),
@@ -39,7 +41,7 @@ export const tripFields = z.object({
   departureCity: text(2, 80),
   startDate: isoDate,
   endDate: isoDate,
-  timezone: z.string().min(3).max(50).default('Asia/Kolkata'),
+  timezone: timezone.default('Asia/Kolkata'),
   applicationDeadline: z.string().datetime({ offset: true }),
   priceMinor: z.number().int().min(0).max(100_000_000),
   inclusions: text(1, 2000),
@@ -65,7 +67,8 @@ export const createTripSchema = tripFields.superRefine((v, ctx) => {
   for (const i of consistencyIssues(v)) ctx.addIssue({ code: 'custom', path: [i.path], message: i.message });
 });
 
-export const updateTripSchema = tripFields.partial().strict();
+// No defaults here: a field that is not sent must keep its stored value.
+export const updateTripSchema = tripFields.extend({ questions, interests, timezone }).partial().strict();
 
 /** Extra rules that only apply when a trip is submitted for approval. */
 export function submitIssues(t: { startDate: string; applicationDeadline: Date }, now = new Date()) {

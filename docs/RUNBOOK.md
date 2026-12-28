@@ -14,10 +14,16 @@
 
 1. CI must be green.
 2. Take a backup.
-3. Deploy the API image. It applies migrations on start. Run one API instance (chat is in memory).
-4. Run the worker: same image, command `node dist/worker.js`. Or set `RUN_WORKER=true` on the API.
-5. Deploy the frontend with `VITE_API_URL` set to the API's address.
-6. Check both health addresses, then sign in and open System status.
+3. Deploy the image. It serves the website and the API on one address and applies migrations on start. Run one instance (chat is in memory).
+4. The worker runs inside it (`RUN_WORKER=true`). To run it separately, use the same image with the command `node dist/worker.js`.
+5. Check both health addresses, then sign in and open System status.
+
+`render.yaml` describes this setup for Render: New > Blueprint > choose the repository, then fill in the values it asks for. It redeploys when CI passes on `main`.
+
+Limits of Render's free plan:
+
+- It sleeps after 15 minutes without visitors, and the next visit takes about a minute. Emails, seat expiry and reminders wait until it wakes. Use a paid plan for real users.
+- Mail ports are blocked, so `GMAIL_SEND_VIA=https` sends through the Gmail API.
 
 **Rollback:** redeploy the previous image. Migrations only move forward, so make them additive: add first, remove in a later release.
 

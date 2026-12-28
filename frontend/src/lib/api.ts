@@ -20,7 +20,7 @@ async function ensureCsrf(): Promise<string> {
   return csrfToken;
 }
 
-export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}, retried = false): Promise<T> {
   const method = init.method ?? 'GET';
   const headers: Record<string, string> = {};
   if (init.body !== undefined) headers['content-type'] = 'application/json';
@@ -35,8 +35,12 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
   if (res.status === 204) return undefined as T;
   const data = (await res.json().catch(() => ({}))) as { error?: { code: string; message: string; details?: unknown } };
   if (!res.ok) {
-    // A stale CSRF token (e.g. session expired) is refetched on the next call.
-    if (res.status === 403) csrfToken = null;
+    // The session changed elsewhere (expired, or signed out in another tab). The request was rejected
+    // before anything ran, so it is safe to repeat once with a fresh token.
+    if (data.error?.code === 'csrf_invalid') {
+      csrfToken = null;
+      if (!retried) return api<T>(path, init, true);
+    }
     throw new ApiError(res.status, data.error?.code ?? 'error', data.error?.message ?? 'Request failed', data.error?.details);
   }
   return data as T;

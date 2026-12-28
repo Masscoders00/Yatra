@@ -48,7 +48,7 @@ export function tripsRouter({ db, trips }: { db: Db; trips: TripsService }): Rou
     const history = privileged
       ? await db.select().from(schema.tripLifecycleHistory).where(eq(schema.tripLifecycleHistory.tripId, trip.id)).orderBy(schema.tripLifecycleHistory.createdAt)
       : undefined;
-    res.json({ trip: serializeTrip(trip, await trips.organizerName(trip.organizerId), { history }) });
+    res.json({ trip: serializeTrip(trip, await trips.organizerName(trip.organizerId), { history, isOwner: trip.organizerId === req.user?.id }) });
   });
 
   r.post('/', ...organizerOnly, requireVerifiedEmail, async (req, res) => {

@@ -40,9 +40,41 @@ jobs:
         working-directory: backend
       - run: npm run test:integration -w @yatra/backend
 
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env: { POSTGRES_USER: yatra, POSTGRES_PASSWORD: yatra, POSTGRES_DB: yatra }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U yatra" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://yatra:yatra@localhost:5432/yatra
+      SESSION_SECRET: ci-only-value-that-protects-nothing-at-all
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx tsx src/db/migrate.ts
+        working-directory: backend
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: browser-test-results, path: test-results }
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f backend/Dockerfile -t yatra-api .
+      - name: The image starts and serves the website and API
+        run: |
+          docker run -d --name db -p 5432:5432 -e POSTGRES_USER=yatra -e POSTGRES_PASSWORD=yatra -e POSTGRES_DB=yatra postgis/postgis:16-3.4
+          for i in $(seq 30); do docker exec db psql -h 127.0.0.1 -U yatra -c 'select 1' >/dev/null 2>&1 && break; sleep 2; done
+          docker run -d --name app --network host -e DATABASE_URL=postgresql://yatra:yatra@localhost:5432/yatra \
+            -e SESSION_SECRET=ci-only-value-that-protects-nothing-at-all -e RUN_WORKER=true yatra-api
+          for i in $(seq 30); do curl -fs localhost:4000/api/v1/health && break; sleep 2; done
+          curl -fsS localhost:4000/api/v1/health && curl -fsS localhost:4000/trips | grep -q 'id="root"' || { docker logs app; exit 1; }

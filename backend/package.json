@@ -18,7 +18,8 @@
     "test:integration": "node --env-file-if-exists=.env ../node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts",
     "db:migrate:prod": "node dist/db/migrate.js",
     "db:backup": "tsx --env-file=.env src/tools/backup.ts",
-    "db:restore": "tsx --env-file=.env src/tools/restore.ts"
+    "db:restore": "tsx --env-file=.env src/tools/restore.ts",
+    "e2e-server": "node --env-file-if-exists=.env --import tsx src/testing/e2e-server.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

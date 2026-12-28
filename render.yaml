@@ -1,0 +1,23 @@
+# Render Blueprint: one free service runs the website, the API and the background worker.
+# Values marked sync: false are typed into Render's dashboard, never stored here.
+services:
+  - type: web
+    name: yatra
+    runtime: docker
+    plan: free
+    region: singapore # must be close to the database; cannot be changed after creation
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - { key: DATABASE_URL, sync: false }
+      - { key: SESSION_SECRET, generateValue: true }
+      - { key: RUN_WORKER, value: "true" }
+      - { key: GMAIL_SEND_VIA, value: https }
+      - { key: GMAIL_USER, sync: false }
+      - { key: GMAIL_CLIENT_ID, sync: false }
+      - { key: GMAIL_CLIENT_SECRET, sync: false }
+      - { key: GMAIL_REFRESH_TOKEN, sync: false }
+      - { key: EMAIL_FROM, sync: false }
+      - { key: VITE_SUPPORT_EMAIL, sync: false }

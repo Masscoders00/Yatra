@@ -28,6 +28,11 @@ const schema = z.object({
   GMAIL_CLIENT_ID: z.string().optional(),
   GMAIL_CLIENT_SECRET: z.string().optional(),
   GMAIL_REFRESH_TOKEN: z.string().optional(),
+  // "https" sends through the Gmail API instead of SMTP. Needed on hosts that block mail ports (Render's free
+  // plan does) and requires the Gmail API to be enabled in the Google Cloud project.
+  GMAIL_SEND_VIA: z.enum(['smtp', 'https']).default('smtp'),
+  // Folder with the built website. When set, the API serves it too, so everything is on one address.
+  WEB_DIR: z.string().optional(),
   // Days to keep chat after a trip ends / audit entries. Unset = keep (decide after legal review).
   RETENTION_CHAT_DAYS: z.coerce.number().int().positive().optional(),
   RETENTION_AUDIT_DAYS: z.coerce.number().int().positive().optional(),
@@ -40,7 +45,9 @@ const schema = z.object({
 export type Env = z.infer<typeof schema>;
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const parsed = schema.safeParse(source);
+  // Render provides the public address; it is the right default for links and allowed origins there.
+  const url = source.RENDER_EXTERNAL_URL;
+  const parsed = schema.safeParse(url ? { ...source, APP_URL: source.APP_URL || url, WEB_ORIGIN: source.WEB_ORIGIN || url } : source);
   if (!parsed.success) {
     console.error('Invalid environment configuration:', z.flattenError(parsed.error).fieldErrors);
     throw new Error('Invalid environment configuration');

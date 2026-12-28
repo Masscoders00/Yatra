@@ -20,7 +20,8 @@ export function PrivacyCentrePage() {
     queryKey: ['privacy'], queryFn: () => api<Privacy>('/privacy'),
     refetchInterval: (x) => (x.state.data?.exports.some((e) => e.status === 'pending') ? 15_000 : false),
   });
-  const refresh = () => { void qc.invalidateQueries({ queryKey: ['privacy'] }); void qc.invalidateQueries({ queryKey: ['me'] }); };
+  // Returned so buttons stay busy until the new state is on screen.
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['privacy'] }), qc.invalidateQueries({ queryKey: ['me'] })]);
   const accept = useMutation({ mutationFn: (version: string) => api('/privacy/accept', { method: 'POST', body: { version } }), onSettled: refresh });
   const reminders = useMutation({ mutationFn: (granted: boolean) => api('/privacy/reminder-emails', { method: 'PUT', body: { granted } }), onSettled: refresh });
   const request = useMutation({ mutationFn: () => api('/privacy/exports', { method: 'POST', body: {} }), onSuccess: refresh });

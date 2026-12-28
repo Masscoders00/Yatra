@@ -4,6 +4,9 @@ import { initReactI18next } from 'react-i18next';
 import en from './en.json';
 import hi from './hi.json';
 
+// Screen readers and browser translation rely on the page language.
+i18n.on('languageChanged', () => { document.documentElement.lang = i18n.resolvedLanguage ?? 'en'; });
+
 void i18n
   .use(LanguageDetector)
   .use(initReactI18next)

@@ -1,5 +1,5 @@
 import type { ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes, ButtonHTMLAttributes } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../lib/api';
 import { useMe } from '../features/auth/useAuth';
@@ -60,8 +60,9 @@ export function StatusBadge({ status }: { status: string }) {
 /** Client-side route guard for UX only; the API enforces the real access rules. */
 export function RequireRole({ role, children }: { role?: string | string[]; children: ReactNode }) {
   const { data: me, isLoading } = useMe();
+  const here = useLocation();
   if (isLoading) return null;
-  if (!me) return <Navigate to="/login" replace />;
+  if (!me) return <Navigate to="/login" replace state={{ from: here.pathname + here.search }} />;
   if (role && ![role].flat().some((r) => me.roles.includes(r))) return <Navigate to="/" replace />;
   return <>{children}</>;
 }

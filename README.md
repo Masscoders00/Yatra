@@ -41,6 +41,7 @@ Backend CORS is an allow-list (`backend/src/config/cors.ts`) set by `WEB_ORIGIN`
 credentials and the `X-CSRF-Token` header are allowed.
 
 - **Development:** leave `VITE_API_URL` empty; Vite proxies `/api` to the backend.
+- **Production, recommended:** one address. The Docker image serves the website and the API together (`WEB_DIR`), so sign-in works in every browser, including Safari. `render.yaml` sets this up.
 - **Production, separate hosts** (Vercel + Render): set `VITE_API_URL` in the frontend to the backend URL,
   add the frontend URL to `WEB_ORIGIN`, and set `CROSS_SITE_COOKIES=true` so the session cookie is
   `SameSite=None; Secure`. Caveat: some browsers restrict third-party cookies, which can break login.
@@ -90,3 +91,7 @@ The backend connects as the table owner and is unaffected.
 
 Docker is used only for deployment: `docker build -f backend/Dockerfile -t yatra-api .` (run from the repo root).
 The container applies migrations on start, then serves the API on `PORT`. Set the `.env` values as host environment variables.
+
+## Browser tests
+
+`npm run test:e2e` builds the website and drives it in Chrome: sign-up, organizer approval, applications, seats, chat, safety reports, reviews, privacy and password reset. It uses a temporary database schema and sends no real email.

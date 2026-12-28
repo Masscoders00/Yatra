@@ -5,12 +5,10 @@ import { api } from '../lib/api';
 import { formatMoney, type Trip } from '../lib/types';
 import { ErrorText, StatusBadge } from '../components/ui';
 import { ApplyForm } from '../components/ApplyForm';
-import { useMe } from '../features/auth/useAuth';
 
 export function TripDetailPage() {
   const { id } = useParams();
   const { t, i18n } = useTranslation();
-  const { data: me } = useMe();
   const q = useQuery({ queryKey: ['trip', id], queryFn: () => api<{ trip: Trip }>(`/trips/${id}`) });
 
   const reviews = useQuery({
@@ -54,8 +52,7 @@ export function TripDetailPage() {
         <section><h2 className="mb-1 font-semibold">{t('trip.excluded')}</h2><p className="whitespace-pre-line text-stone-700">{trip.exclusions}</p></section>
       </div>
       <p className="rounded bg-stone-100 p-3 text-sm text-stone-600">{t('trip.paymentNote')}</p>
-      {trip.status === 'published' && me?.id !== undefined && trip.organizer && <ApplyForm trip={trip} />}
-      {trip.status === 'published' && !me && <ApplyForm trip={trip} />}
+      {trip.status === 'published' && !trip.isOwner && <ApplyForm trip={trip} />}
       {!!reviews.data?.reviews.length && (
         <section>
           <h2 className="mb-1 font-semibold">{t('trip.organizerReviews')}</h2>

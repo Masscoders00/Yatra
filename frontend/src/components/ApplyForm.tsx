@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import type { Trip } from '../lib/types';
-import { Button, ErrorText, SelectField, TextArea } from './ui';
+import { Button, ErrorText, SelectField, StatusBadge, TextArea } from './ui';
 import { useMe } from '../features/auth/useAuth';
 
 export function ApplyForm({ trip }: { trip: Trip }) {
@@ -14,17 +14,26 @@ export function ApplyForm({ trip }: { trip: Trip }) {
   const [answers, setAnswers] = useState<Record<string, string | boolean>>({});
   const [expectations, setExpectations] = useState('');
   const [accept, setAccept] = useState(false);
+  const mine = useQuery({
+    queryKey: ['my-applications'], enabled: !!me,
+    queryFn: () => api<{ applications: { tripId: string; status: string }[] }>('/applications/me'),
+  });
+  const existing = mine.data?.applications.find((a) => a.tripId === trip.id);
   const apply = useMutation({
     mutationFn: () =>
       api(`/trips/${trip.id}/applications`, { method: 'POST', body: { answers, expectations, acceptTerms: accept } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['my-applications'] }),
   });
 
+  if (existing && !apply.isSuccess) {
+    return <p className="rounded bg-stone-100 p-3">{t('apply.already')} <StatusBadge status={existing.status} /> <Link to="/applications" className="text-teal-700 underline">{t('apply.viewMine')}</Link></p>;
+  }
   if (!trip.applicationsOpen) return <p className="rounded bg-stone-100 p-3 text-stone-700">{t('apply.closed')}</p>;
-  if (!me) return <p className="rounded bg-stone-100 p-3"><Link to="/login" className="font-medium text-teal-700 underline">{t('apply.signIn')}</Link></p>;
+  if (!me) return <p className="rounded bg-stone-100 p-3"><Link to="/login" state={{ from: `/trips/${trip.id}` }} className="font-medium text-teal-700 underline">{t('apply.signIn')}</Link></p>;
   if (apply.isSuccess) {
     return <p role="status" className="rounded bg-teal-50 p-3 text-teal-900">{t('apply.done')} <Link to="/applications" className="underline">{t('apply.viewMine')}</Link></p>;
   }
+  if (mine.isPending) return <p>{t('common.loading')}</p>;
   if (!me.emailVerified) return <p className="rounded bg-amber-50 p-3 text-amber-900">{t('organizer.verifyFirst')}</p>;
 
   const submit = (e: FormEvent) => { e.preventDefault(); apply.mutate(); };
@@ -34,20 +43,25 @@ export function ApplyForm({ trip }: { trip: Trip }) {
       <p className="text-sm text-stone-600">{t('apply.selectionNote')}</p>
       {trip.questions?.map((q) => {
         const label = q.required ? `${q.label} *` : q.label;
-        if (q.type === 'text') return <TextArea key={q.id} label={label} maxLength={1000} value={String(answers[q.id] ?? '')} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} />;
+        if (q.type === 'text') return <TextArea key={q.id} label={label} required={q.required} maxLength={1000} value={String(answers[q.id] ?? '')} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} />;
         if (q.type === 'choice') {
           return (
-            <SelectField key={q.id} label={label} value={String(answers[q.id] ?? '')} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}>
+            <SelectField key={q.id} label={label} required={q.required} value={String(answers[q.id] ?? '')} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}>
               <option value="">—</option>
               {q.options?.map((o) => <option key={o} value={o}>{o}</option>)}
             </SelectField>
           );
         }
         return (
-          <label key={q.id} className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={answers[q.id] === true} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.checked })} />
-            {label}
-          </label>
+          <SelectField key={q.id} label={label} required={q.required} value={answers[q.id] === undefined ? '' : String(answers[q.id])}
+            onChange={(e) => {
+              const { [q.id]: _, ...rest } = answers;
+              setAnswers(e.target.value ? { ...rest, [q.id]: e.target.value === 'true' } : rest);
+            }}>
+            <option value="">—</option>
+            <option value="true">{t('common.yes')}</option>
+            <option value="false">{t('common.no')}</option>
+          </SelectField>
         );
       })}
       <TextArea label={t('apply.expectations')} maxLength={1000} value={expectations} onChange={(e) => setExpectations(e.target.value)} />

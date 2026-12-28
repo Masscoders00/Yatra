@@ -44,7 +44,7 @@ export const csrfProtection: RequestHandler = (req, _res, next) => {
   const expected = req.session.csrfToken;
   const received = req.get('x-csrf-token');
   if (!expected || !received || !safeEqual(expected, received)) {
-    return next(forbidden('Invalid or missing CSRF token'));
+    return next(new AppError(403, 'csrf_invalid', 'Invalid or missing CSRF token'));
   }
   next();
 };

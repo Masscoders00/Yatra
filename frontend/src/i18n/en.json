@@ -48,7 +48,9 @@
     "save": "Save",
     "saved": "Saved.",
     "edit": "Edit",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "yes": "Yes",
+    "no": "No"
   },
   "status": {
     "draft": "Draft",
@@ -104,7 +106,9 @@
     "sortPriceDesc": "Price: high to low",
     "sortNewest": "Newest",
     "apply": "Apply filters",
-    "empty": "No trips match your filters yet."
+    "empty": "No trips match your filters yet.",
+    "dateFrom": "Starting from",
+    "dateTo": "Starting until"
   },
   "trip": {
     "pace": "Pace",
@@ -167,7 +171,19 @@
     "startDate": "Start date",
     "endDate": "End date",
     "minGroup": "Min group",
-    "maxGroup": "Max group"
+    "maxGroup": "Max group",
+    "latHint": "In Google Maps, right-click the place to copy both numbers. The first is latitude.",
+    "questions": "Questions for applicants",
+    "question": "Question {{n}}",
+    "answerType": "Type of answer",
+    "type_text": "Written answer",
+    "type_choice": "Choose from a list",
+    "type_boolean": "Yes or no",
+    "options": "Choices",
+    "optionsHint": "At least two, separated by commas",
+    "answerRequired": "Answer required",
+    "removeQuestion": "Remove question",
+    "addQuestion": "Add a question"
   },
   "admin": {
     "organizerQueue": "Organizer applications",
@@ -186,7 +202,8 @@
     "selectionNote": "The organizer reviews applications and selects travellers. Applying does not guarantee a seat.",
     "expectations": "What are you hoping for from this trip?",
     "terms": "I confirm my details are accurate and agree to the application terms.",
-    "submit": "Submit application"
+    "submit": "Submit application",
+    "already": "You have applied for this trip."
   },
   "myApps": {
     "title": "My applications",
@@ -442,5 +459,9 @@
         "p": "We use one essential cookie to keep you signed in. We use no tracking cookies."
       }
     ]
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "This page does not exist or has moved."
   }
 }
