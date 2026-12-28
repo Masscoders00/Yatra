@@ -1,5 +1,25 @@
 @import "tailwindcss";
 
+/* Brand palette: deep teal, golden amber and a lime button colour. Every screen uses these names. */
+@theme {
+  --color-teal-50: #edf6f6;
+  --color-teal-100: #d3e8e8;
+  --color-teal-600: #1f6b6e;
+  --color-teal-700: #17595c;
+  --color-teal-800: #12474a;
+  --color-teal-900: #0f3a3d;
+  --color-gold-300: #ffd27a;
+  --color-gold-400: #fcb529;
+  --color-gold-500: #eda21f;
+  --color-lime-400: #93cf2a;
+  --color-lime-500: #7ebb13;
+}
+
 body {
   @apply bg-stone-50 text-stone-900 antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold-500);
+  outline-offset: 2px;
 }

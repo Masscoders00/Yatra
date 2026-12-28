@@ -19,8 +19,20 @@
   },
   "home": {
     "title": "Find your people. Explore together.",
-    "subtitle": "A curated group-travel platform: discover trips, apply to join, and form compatible groups.",
-    "cta": "Get started"
+    "subtitle": "Discover small group trips across India, apply to join, and travel with people who suit your pace.",
+    "cta": "Get started",
+    "where": "Where to?",
+    "find": "Find trips",
+    "stepsTitle": "How to join a trip",
+    "step1Title": "Find a trip",
+    "step1Text": "Search by place, date and budget.",
+    "step2Title": "Apply to join",
+    "step2Text": "Answer a few questions from the organizer.",
+    "step3Title": "Confirm your seat",
+    "step3Text": "If you are selected, you have 30 minutes to confirm.",
+    "organizeTitle": "Do you run group trips?",
+    "organizeText": "List your trips and choose who joins.",
+    "organizeCta": "Apply as an organizer"
   },
   "auth": {
     "email": "Email",

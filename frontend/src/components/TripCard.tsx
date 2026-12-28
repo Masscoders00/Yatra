@@ -5,7 +5,7 @@ import { formatMoney, type Trip } from '../lib/types';
 export function TripCard({ trip }: { trip: Trip }) {
   const { t, i18n } = useTranslation();
   return (
-    <Link to={`/trips/${trip.id}`} className="block rounded-lg border border-stone-200 bg-white p-4 transition hover:shadow">
+    <Link to={`/trips/${trip.id}`} className="block rounded-lg border border-t-4 border-stone-200 border-t-gold-400 bg-white p-4 transition hover:shadow-md">
       <div className="flex items-start justify-between gap-2">
         <h2 className="font-semibold text-stone-900">{trip.title}</h2>
         <span className="whitespace-nowrap font-semibold text-teal-700">

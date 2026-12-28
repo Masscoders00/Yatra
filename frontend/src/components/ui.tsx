@@ -54,7 +54,7 @@ export function ErrorText({ error }: { error: unknown }) {
 
 export function StatusBadge({ status }: { status: string }) {
   const { t } = useTranslation();
-  return <span className="rounded-full bg-stone-200 px-2 py-0.5 text-xs font-medium text-stone-700">{t(`status.${status}`, status)}</span>;
+  return <span className="rounded-full bg-gold-300 px-2.5 py-0.5 text-xs font-medium text-teal-900">{t(`status.${status}`, status)}</span>;
 }
 
 /** Client-side route guard for UX only; the API enforces the real access rules. */
