@@ -1,3 +1,4 @@
+import { TripPhoto } from '../components/TripPhoto';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -33,6 +34,7 @@ export function TripDetailPage() {
 
   return (
     <article className="mx-auto max-w-3xl space-y-6">
+      <TripPhoto trip={trip} />
       <header>
         <div className="flex items-center gap-3">
           <h1 className="text-3xl font-bold">{trip.title}</h1>

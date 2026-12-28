@@ -1,6 +1,9 @@
 // Empty in dev (Vite proxies /api to the backend). Set VITE_API_URL to the backend origin when hosted separately.
 const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/$/, '');
 
+/** Full address of a file the API serves, such as a trip photo. */
+export const assetUrl = (path: string) => `${API_BASE}${path}`;
+
 /** WebSocket URL on the API host (same host as the page unless VITE_API_URL is set). */
 export const wsUrl = (path: string) => `${(API_BASE || window.location.origin).replace(/^http/, 'ws')}/api/v1${path}`;
 
@@ -23,14 +26,15 @@ async function ensureCsrf(): Promise<string> {
 export async function api<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}, retried = false): Promise<T> {
   const method = init.method ?? 'GET';
   const headers: Record<string, string> = {};
-  if (init.body !== undefined) headers['content-type'] = 'application/json';
+  const file = init.body instanceof Blob ? init.body : null;
+  if (init.body !== undefined) headers['content-type'] = file ? file.type : 'application/json';
   if (method !== 'GET') headers['x-csrf-token'] = await ensureCsrf();
 
   const res = await fetch(`${API_BASE}/api/v1${path}`, {
     method,
     headers,
     credentials: 'include',
-    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+    body: file ?? (init.body !== undefined ? JSON.stringify(init.body) : undefined),
   });
   if (res.status === 204) return undefined as T;
   const data = (await res.json().catch(() => ({}))) as { error?: { code: string; message: string; details?: unknown } };

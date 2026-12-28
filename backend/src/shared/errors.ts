@@ -29,6 +29,12 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     res.status(err.status).json({ error: { code: err.code, message: err.message, details: err.details } });
     return;
   }
+  // Request bodies Express itself refuses: too large, or not readable.
+  const status = (err as { status?: number; expose?: boolean }).status;
+  if ((err as { expose?: boolean }).expose && status && status >= 400 && status < 500) {
+    res.status(status).json({ error: { code: status === 413 ? 'too_large' : 'bad_request', message: status === 413 ? 'That is too large to upload' : 'The request could not be read' } });
+    return;
+  }
   req.log?.error({ err }, 'Unhandled error');
   res.status(500).json({ error: { code: 'internal_error', message: 'Something went wrong' } });
 };

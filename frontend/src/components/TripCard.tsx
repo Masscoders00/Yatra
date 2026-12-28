@@ -4,10 +4,9 @@ import { formatMoney, type Trip } from '../lib/types';
 import { YEARLY_FEE, covers, rupees } from '../lib/membership';
 import { useMe } from '../features/auth/useAuth';
 import { useMyApplications } from '../features/auth/useMyApplications';
+import { cover } from './cover';
 import { Icon } from './icons';
-
-const COVERS = ['from-gold-500 to-teal-900', 'from-teal-600 to-teal-900', 'from-lime-700 to-teal-900', 'from-orange-600 to-orange-900', 'from-slate-700 to-teal-900', 'from-teal-900 to-sky-900'];
-const cover = (id: string) => COVERS[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % COVERS.length];
+import { assetUrl } from '../lib/api';
 
 export function TripCard({ trip }: { trip: Trip }) {
   const { t, i18n } = useTranslation();
@@ -20,7 +19,8 @@ export function TripCard({ trip }: { trip: Trip }) {
   const dates = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).formatRange(start, end);
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm transition hover:shadow-md">
-      <div className={`flex h-28 flex-col justify-between bg-gradient-to-br p-4 text-sm text-white ${cover(trip.id)}`}>
+      <div style={trip.photoUrl ? { backgroundImage: `linear-gradient(rgb(0 0 0/0.15), rgb(0 0 0/0.45)), url(${assetUrl(trip.photoUrl)})` } : undefined}
+        className={`flex h-28 flex-col justify-between bg-cover bg-center p-4 text-sm text-white ${trip.photoUrl ? '' : `bg-gradient-to-br ${cover(trip.id)}`}`}>
         <span className="flex items-start justify-between gap-2">
           <span className="rounded-full bg-white px-3 py-0.5 font-semibold text-teal-900">{t(`tierBadge.${trip.minTier}`)}</span>
           <span className="whitespace-nowrap rounded-full bg-teal-900 px-3 py-0.5 font-semibold">{t('trip.days', { count: days })}</span>

@@ -14,14 +14,17 @@ export function Layout() {
   const { data: me } = useMe();
   const logout = useLogout();
   const openApplications = useMyApplications().data?.applications.filter((a) => !['withdrawn', 'declined'].includes(a.status) && !['completed', 'cancelled'].includes(a.tripStatus)).length ?? 0;
-  const home = useLocation().pathname === '/';
+  const { pathname } = useLocation();
+  const home = pathname === '/';
+  // The Explore grid is wider; the top bar and footer line up with it.
+  const width = pathname === '/trips' ? 'max-w-7xl' : 'max-w-5xl';
   const resend = useMutation({ mutationFn: () => api('/auth/resend-verification', { method: 'POST' }) });
   const toggleLang = () => void i18n.changeLanguage(i18n.resolvedLanguage === 'hi' ? 'en' : 'hi');
 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="bg-teal-900 text-white">
-        <nav className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <nav className={`mx-auto flex ${width} flex-wrap items-center justify-between gap-2 px-4 py-3`}>
           <Link to="/" className="text-xl font-bold tracking-wide text-gold-400">{t('app.name')}</Link>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <NavLink to="/trips" className={navLink}>{t('nav.explore')}</NavLink>
@@ -67,11 +70,11 @@ export function Layout() {
           </p>
         )}
       </header>
-      <main className={home ? 'flex-1' : 'mx-auto w-full max-w-5xl flex-1 px-4 py-10'}>
+      <main className={home ? 'flex-1' : `mx-auto w-full flex-1 px-4 py-10 ${width}`}>
         <Outlet />
       </main>
       <footer className="bg-teal-900">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-teal-50">
+        <div className={`mx-auto flex ${width} flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-teal-50`}>
         <div>
           <p className="text-lg font-bold text-gold-400">{t('app.name')}</p>
           <p>{t('app.tagline')}</p>

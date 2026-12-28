@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from 
 import type { Db } from '../../db/client.js';
 import { schema } from '../../db/client.js';
 import { serializeTrip } from '../trips/trips.service.js';
+import { photoUrl } from '../trips/extras.routes.js';
 import { PUBLIC_STATUSES } from '../trips/lifecycle.js';
 import type { DiscoveryQuery } from '../trips/trips.schemas.js';
 
@@ -11,7 +12,7 @@ const { trips } = schema;
 export function createDiscoveryService(db: Db) {
   return {
     /** Public search. Only published trips; organizer-private data is never selected. */
-    async search(q: DiscoveryQuery) {
+    async search(q: DiscoveryQuery, userId?: string) {
       const where: SQL[] = [inArray(trips.status, PUBLIC_STATUSES)];
       if (q.q) {
         const p = `%${escapeLike(q.q)}%`;
@@ -20,6 +21,9 @@ export function createDiscoveryService(db: Db) {
       if (q.state) where.push(ilike(trips.destinationState, escapeLike(q.state)));
       if (q.departureCity) where.push(ilike(trips.departureCity, escapeLike(q.departureCity)));
       if (q.category) where.push(eq(trips.category, q.category));
+      if (q.saved) {
+        where.push(userId ? sql`exists (select 1 from ${schema.savedTrips} s where s.trip_id = ${trips.id} and s.user_id = ${userId})` : sql`false`);
+      }
       if (q.tier) where.push(eq(trips.minTier, q.tier));
       if (q.pace) where.push(eq(trips.pace, q.pace));
       if (q.accommodation) where.push(eq(trips.accommodation, q.accommodation));
@@ -49,6 +53,10 @@ export function createDiscoveryService(db: Db) {
             trip: trips,
             organizerName: schema.organizerProfiles.displayName,
             taken: sql<number>`(select count(*)::int from ${schema.reservations} r where r.trip_id = ${trips.id} and (r.status = 'confirmed' or (r.status = 'held' and r.hold_expires_at > now())))`,
+            photoAt: sql<string | null>`(select p.updated_at from ${schema.tripPhotos} p where p.trip_id = ${trips.id})`,
+            // The organizer's rating across all their trips.
+            rating: sql<number | null>`(select round(avg(v.rating), 1)::float from ${schema.reviews} v join ${schema.trips} rt on rt.id = v.trip_id where v.reviewee_id = ${trips.organizerId} and rt.organizer_id = v.reviewee_id and v.hidden_at is null)`,
+            ratings: sql<number>`(select count(*)::int from ${schema.reviews} v join ${schema.trips} rt on rt.id = v.trip_id where v.reviewee_id = ${trips.organizerId} and rt.organizer_id = v.reviewee_id and v.hidden_at is null)`,
             distanceM: distanceM ?? sql<null>`null`,
           })
           .from(trips)
@@ -69,6 +77,9 @@ export function createDiscoveryService(db: Db) {
             inclusions: undefined,
             exclusions: undefined,
             spotsLeft: Math.max(0, r.trip.maxGroupSize - r.taken),
+            photoUrl: photoUrl(r.trip.id, r.photoAt),
+            rating: r.rating,
+            ratingCount: r.ratings,
             distanceKm: r.distanceM == null ? undefined : Math.round(Number(r.distanceM) / 100) / 10,
           }),
         ),

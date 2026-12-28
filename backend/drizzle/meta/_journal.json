@@ -64,6 +64,13 @@
       "when": 1798450927802,
       "tag": "0008_slow_stingray",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798452716941,
+      "tag": "0009_burly_strong_guy",
+      "breakpoints": true
     }
   ]
 }

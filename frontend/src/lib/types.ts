@@ -24,6 +24,9 @@ export interface Trip {
   price: { amountMinor: number; currency: string };
   minTier: Tier;
   spotsLeft?: number;
+  photoUrl?: string | null;
+  rating?: number | null;
+  ratingCount?: number;
   questions?: Question[];
   inclusions?: string;
   exclusions?: string;

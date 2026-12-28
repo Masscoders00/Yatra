@@ -1,6 +1,7 @@
 import path from 'node:path';
 import express from 'express';
 import { membershipsAdminRouter, membershipsRouter } from './modules/memberships/memberships.routes.js';
+import { savedTripsRouter, tripPhotoRouter } from './modules/trips/extras.routes.js';
 import helmet from 'helmet';
 import cors from 'cors';
 import session from 'express-session';
@@ -120,6 +121,8 @@ export function createApp({ env, pool, rateLimits }: AppDeps) {
   v1.use(selectionRouter({ db, env }));
   v1.use(executionRouter({ db, env, chat }));
   v1.use('/moderation', moderationRouter({ db, env, chat }));
+  v1.use('/trips', tripPhotoRouter({ db }));
+  v1.use('/saved-trips', savedTripsRouter({ db }));
   v1.use('/trips', tripsRouter({ db, trips }));
   v1.use('/admin', organizerAdminRouter({ db }), tripsAdminRouter({ db, trips }), emailAdminRouter({ db }), systemRouter({ db }), membershipsAdminRouter({ db, env }));
   app.use('/api/v1', v1);

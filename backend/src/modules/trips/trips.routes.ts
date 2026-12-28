@@ -8,6 +8,7 @@ import { notFound } from '../../shared/errors.js';
 import { createDiscoveryService } from '../discovery/discovery.service.js';
 import { PUBLIC_STATUSES } from './lifecycle.js';
 import { serializeTrip, type TripsService } from './trips.service.js';
+import { photoUrl } from './extras.routes.js';
 import { createTripSchema, discoverySchema, updateTripSchema } from './trips.schemas.js';
 
 const uuid = z.string().uuid();
@@ -21,7 +22,7 @@ export function tripsRouter({ db, trips }: { db: Db; trips: TripsService }): Rou
 
   // Public discovery.
   r.get('/', async (req, res) => {
-    res.json(await discovery.search(discoverySchema.parse(req.query)));
+    res.json(await discovery.search(discoverySchema.parse(req.query), req.user?.id));
   });
 
   r.get('/mine', ...organizerOnly, async (req, res) => {
@@ -31,7 +32,9 @@ export function tripsRouter({ db, trips }: { db: Db; trips: TripsService }): Rou
       .where(eq(schema.trips.organizerId, req.user!.id))
       .orderBy(desc(schema.trips.createdAt));
     const name = await trips.organizerName(req.user!.id);
-    res.json({ trips: rows.map((t) => serializeTrip(t, name)) });
+    const photos = await db.select({ tripId: schema.tripPhotos.tripId, updatedAt: schema.tripPhotos.updatedAt }).from(schema.tripPhotos)
+      .innerJoin(schema.trips, eq(schema.trips.id, schema.tripPhotos.tripId)).where(eq(schema.trips.organizerId, req.user!.id));
+    res.json({ trips: rows.map((t) => serializeTrip(t, name, { photoUrl: photoUrl(t.id, photos.find((p) => p.tripId === t.id)?.updatedAt) })) });
   });
 
   // Published trips are public; any other status is visible to the owner, admins and people who applied.
@@ -48,7 +51,8 @@ export function tripsRouter({ db, trips }: { db: Db; trips: TripsService }): Rou
     const history = privileged
       ? await db.select().from(schema.tripLifecycleHistory).where(eq(schema.tripLifecycleHistory.tripId, trip.id)).orderBy(schema.tripLifecycleHistory.createdAt)
       : undefined;
-    res.json({ trip: serializeTrip(trip, await trips.organizerName(trip.organizerId), { history, isOwner: trip.organizerId === req.user?.id }) });
+    const [photo] = await db.select({ updatedAt: schema.tripPhotos.updatedAt }).from(schema.tripPhotos).where(eq(schema.tripPhotos.tripId, trip.id));
+    res.json({ trip: serializeTrip(trip, await trips.organizerName(trip.organizerId), { history, isOwner: trip.organizerId === req.user?.id, photoUrl: photoUrl(trip.id, photo?.updatedAt) }) });
   });
 
   r.post('/', ...organizerOnly, requireVerifiedEmail, async (req, res) => {

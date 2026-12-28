@@ -125,7 +125,10 @@
     "apply": "Apply filters",
     "empty": "No trips match your filters yet.",
     "dateFrom": "Starting from",
-    "dateTo": "Starting until"
+    "dateTo": "Starting until",
+    "filters": "Filters",
+    "savedOnly": "Saved trips only",
+    "clear": "Clear all"
   },
   "trip": {
     "pace": "Pace",
@@ -562,5 +565,20 @@
       "explorer": "Ideal for regular travellers exploring India's group routes.",
       "voyager": "Complete access to every trip on YATRA."
     }
+  },
+  "card": {
+    "full": "Full",
+    "lastSeats_one": "Last {{count}} seat",
+    "lastSeats_other": "Last {{count}} seats",
+    "topHost": "Top host",
+    "view": "View",
+    "save": "Save {{title}}",
+    "rating": "Organizer rating",
+    "goodFor": "Good for:"
+  },
+  "photo": {
+    "add": "Add a trip photo",
+    "change": "Change photo",
+    "remove": "Remove photo"
   }
 }

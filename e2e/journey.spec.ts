@@ -60,11 +60,30 @@ test('a trip from organizer sign-up to reviews', async ({ browser }) => {
     await expect(admin!.getByText(title)).toHaveCount(0);
   });
 
+  await test.step('the organizer adds a photo to the published trip', async () => {
+    await org!.goto('/organizer/trips');
+    await org!.getByRole('link', { name: title }).click();
+    // Drawn in the browser, so the test needs no picture file.
+    const jpeg = await org!.evaluate(() => {
+      const c = document.createElement('canvas');
+      c.width = 1600;
+      c.height = 1200;
+      const g = c.getContext('2d')!;
+      g.fillStyle = '#2f6b4f';
+      g.fillRect(0, 0, 1600, 1200);
+      g.fillStyle = '#eba21f';
+      g.fillRect(0, 700, 1600, 500);
+      return c.toDataURL('image/jpeg').split(',')[1]!;
+    });
+    await org!.getByLabel('Add a trip photo').setInputFiles({ name: 'trip.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpeg, 'base64') });
+    await expect(org!.getByRole('img', { name: title })).toBeVisible();
+  });
+
   await test.step('two travellers apply', async () => {
     for (const p of [asha!, bina!]) {
       await p.getByRole('banner').getByRole('link', { name: 'Explore trips' }).click();
       await p.getByLabel('Search').fill(title);
-      await p.getByRole('button', { name: 'Apply filters' }).click();
+      await p.getByLabel('Search').press('Enter');
       await p.getByRole('link', { name: new RegExp(title) }).click();
       await p.getByLabel(/Have you trekked/).fill('Yes, twice');
       await p.getByRole('checkbox').check();
@@ -72,6 +91,27 @@ test('a trip from organizer sign-up to reviews', async ({ browser }) => {
       await expect(p.getByText('Application submitted.')).toBeVisible();
     }
     await shot(asha!, 'trip-detail');
+
+    // Explore: the photo card, the heart, and the filter panel.
+    const tripPage = asha!.url();
+    await asha!.goto('/trips');
+    const card = asha!.getByRole('article').filter({ hasText: title });
+    await expect(card.locator('img')).toHaveJSProperty('naturalWidth', 1200);
+    const heart = card.getByRole('button', { name: `Save ${title}` });
+    await heart.click();
+    await expect(heart).toHaveAttribute('aria-pressed', 'true');
+    await shot(asha!, 'explore-cards');
+    await asha!.getByRole('button', { name: 'Filters' }).click();
+    await asha!.getByLabel('Saved trips only').check();
+    await shot(asha!, 'explore-filters');
+    await asha!.getByRole('button', { name: 'Apply filters' }).click();
+    await expect(card).toBeVisible();
+    await expect(asha!.getByRole('button', { name: /Filters\s*1/ })).toBeVisible();
+    await asha!.setViewportSize({ width: 360, height: 740 });
+    expect(await asha!.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await shot(asha!, 'explore-phone');
+    await asha!.setViewportSize({ width: 1280, height: 720 });
+    await asha!.goto(tripPage);
     await bina!.goto('/');
     await expect(bina!.getByRole('article').filter({ hasText: title }).getByText('Applied')).toBeVisible();
     await shot(bina!, 'home-trips');
