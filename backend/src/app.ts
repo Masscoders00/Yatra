@@ -59,6 +59,15 @@ export function createApp({ env, pool, rateLimits }: AppDeps) {
   const app = express();
   // Render terminates TLS in front of the app.
   if (prod) app.set('trust proxy', 1);
+  // Render adds internal proxies, so the last forwarded address is not the visitor. Rate limits need the real one.
+  const ipHeader = env.CLIENT_IP_HEADER;
+  if (ipHeader) {
+    app.use((req, _res, next) => {
+      const ip = req.get(ipHeader);
+      if (ip) req.headers['x-forwarded-for'] = ip;
+      next();
+    });
+  }
   app.disable('x-powered-by');
 
   app.use(pinoHttp({ logger }));

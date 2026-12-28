@@ -121,6 +121,13 @@ export function noticeEmail(kind: keyof typeof notices, to: string, name: string
   return simpleEmail(to, name, c.subject(title), c.body(title), c.cta, link, lang);
 }
 
+export function signInCodeEmail(to: string, name: string, code: string, lang: Lang): EmailMessage {
+  const c = lang === 'hi'
+    ? { subject: 'आपका YATRA साइन-इन कोड', body: `आपका कोड ${code} है। यह 10 मिनट में समाप्त हो जाएगा। इसे किसी के साथ साझा न करें। यदि आपने साइन इन नहीं किया, तो अपना पासवर्ड बदलें।` }
+    : { subject: 'Your YATRA sign-in code', body: `Your code is ${code}. It expires in 10 minutes. Do not share it with anyone. If you did not try to sign in, change your password.` };
+  return { to, subject: c.subject, text: `${copy[lang].hello(name)}\n\n${c.body}`, html: `<p>${copy[lang].hello(escapeHtml(name))}</p><p>${c.body}</p>` };
+}
+
 const account = {
   passwordReset: {
     en: { subject: 'Reset your YATRA password', body: 'Use this link to choose a new password. It works once and expires in 30 minutes. If you did not ask for this, you can ignore this email.', cta: 'Reset password' },

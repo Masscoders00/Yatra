@@ -16,6 +16,18 @@ export async function mailLink(to: string, subject: RegExp): Promise<string> {
   return link;
 }
 
+/** Waits for the newest sign-in code sent after `seen` earlier ones. */
+export async function mailCode(to: string, seen = 0): Promise<string> {
+  let code = '';
+  await expect.poll(async () => {
+    const mails = (await (await fetch(`http://127.0.0.1:4101/mail?to=${encodeURIComponent(to)}`)).json()) as Mail[];
+    const codes = mails.flatMap((m) => /Your code is (\d{6})/.exec(m.text)?.[1] ?? []);
+    code = codes[seen] ?? '';
+    return code;
+  }, { timeout: 30_000 }).not.toBe('');
+  return code;
+}
+
 /** New browser window that fails the test on uncaught page errors. */
 export async function open(browser: Browser, errors: string[] = []): Promise<Page> {
   const page = await (await browser.newContext()).newPage();

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api, setCsrfToken } from '../lib/api';
 import { Button, ErrorText } from '../components/ui';
+import { TwoStepSection } from '../features/auth/TwoStepSection';
 import { Field } from '../components/Field';
 
 interface Privacy {
@@ -67,6 +68,7 @@ export function PrivacyCentrePage() {
           <ul className="mt-2 space-y-1 text-sm">{p.history.map((h, i) => <li key={i}>{new Date(h.createdAt).toLocaleString()}: {t(`privacy.kind_${h.kind}`)}, {h.granted ? t('privacy.yes') : t('privacy.no')} ({h.version})</li>)}</ul>
         </details>
       </section>
+      <TwoStepSection />
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">{t('privacy.emails')}</h2>
         <label className="flex items-center gap-2"><input type="checkbox" checked={reminders.isPending ? reminders.variables : p.reminderEmails} disabled={reminders.isPending} onChange={(e) => reminders.mutate(e.target.checked)} />{t('privacy.reminders')}</label>

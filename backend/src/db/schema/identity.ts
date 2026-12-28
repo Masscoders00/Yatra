@@ -1,5 +1,5 @@
 import {
-  pgTable, uuid, text, timestamp, primaryKey, index, uniqueIndex, pgEnum,
+  boolean, pgTable, uuid, text, timestamp, primaryKey, index, uniqueIndex, pgEnum,
 } from 'drizzle-orm/pg-core';
 
 export const roleName = pgEnum('role_name', ['traveller', 'organizer', 'moderator', 'admin']);
@@ -16,6 +16,8 @@ export const users = pgTable(
     email: text('email').notNull(),
     passwordHash: text('password_hash').notNull(),
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+    // When on, signing in also needs a code sent to the user's email.
+    twoStep: boolean('two_step').notNull().default(false),
     status: accountStatus('status').notNull().default('active'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

@@ -46,6 +46,11 @@ export function Layout() {
             </button>
           </div>
         )}
+        {me && !me.twoStep && me.roles.some((r) => r === 'admin' || r === 'moderator') && (
+          <p className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+            {t('twoStep.staffBanner')} <Link to="/privacy-centre" className="font-medium underline">{t('twoStep.turnOn')}</Link>
+          </p>
+        )}
         {me?.needsPolicy && (
           <p className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
             {t('account.policyBanner')} <Link to="/privacy-centre" className="font-medium underline">{t('account.policyReview')}</Link>

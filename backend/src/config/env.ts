@@ -31,6 +31,8 @@ const schema = z.object({
   // "https" sends through the Gmail API instead of SMTP. Needed on hosts that block mail ports (Render's free
   // plan does) and requires the Gmail API to be enabled in the Google Cloud project.
   GMAIL_SEND_VIA: z.enum(['smtp', 'https']).default('smtp'),
+  // Header in which the hosting proxy puts the visitor's address. Only set it when the proxy always overwrites it.
+  CLIENT_IP_HEADER: z.string().toLowerCase().optional(),
   // Folder with the built website. When set, the API serves it too, so everything is on one address.
   WEB_DIR: z.string().optional(),
   // Days to keep chat after a trip ends / audit entries. Unset = keep (decide after legal review).
@@ -55,6 +57,7 @@ function onRender(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return {
     ...source, NODE_ENV: 'production', APP_URL: publicOr(source.APP_URL), WEB_ORIGIN: publicOr(source.WEB_ORIGIN),
     GMAIL_SEND_VIA: source.GMAIL_SEND_VIA || 'https', RUN_WORKER: source.RUN_WORKER || 'true',
+    CLIENT_IP_HEADER: 'cf-connecting-ip', // Cloudflare is in front of every Render site
   };
 }
 

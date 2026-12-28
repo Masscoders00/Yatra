@@ -9,6 +9,7 @@ export interface Me {
   preferredLanguage: 'en' | 'hi';
   roles: string[];
   needsPolicy: boolean;
+  twoStep: boolean;
 }
 
 export function useMe() {
@@ -29,9 +30,11 @@ export function useMe() {
 export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { email: string; password: string }) => {
-      const res = await api<{ csrfToken: string }>('/auth/login', { method: 'POST', body: v });
+    // First the email and password, then the emailed code for accounts with two-step sign-in.
+    mutationFn: async (v: { email: string; password: string } | { code: string }) => {
+      const res = await api<{ csrfToken: string; codeRequired?: boolean }>('code' in v ? '/auth/login/code' : '/auth/login', { method: 'POST', body: v });
       setCsrfToken(res.csrfToken);
+      return res;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['me'] }),
   });

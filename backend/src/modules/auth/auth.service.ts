@@ -1,9 +1,10 @@
+import { randomInt, randomUUID } from 'node:crypto';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../../db/client.js';
 import { schema } from '../../db/client.js';
 import type { Env } from '../../config/env.js';
 import { enqueueEmail } from '../email/outbox.js';
-import { accountEmail, verificationEmail, type Lang } from '../email/templates.js';
+import { accountEmail, signInCodeEmail, verificationEmail, type Lang } from '../email/templates.js';
 import { badRequest } from '../../shared/errors.js';
 import { burnPasswordCheck, hashPassword, verifyPassword } from './password.js';
 import { generateToken, hashToken } from './tokens.js';
@@ -72,9 +73,9 @@ export function createAuthService(deps: { db: Db; env: Env }) {
     },
 
     /** Returns the user id on success, null on any failure (same response for all failures). */
-    async authenticate(emailAddr: string, password: string): Promise<string | null> {
+    async authenticate(emailAddr: string, password: string): Promise<{ id: string; twoStep: boolean } | null> {
       const [user] = await db
-        .select({ id: schema.users.id, hash: schema.users.passwordHash, status: schema.users.status })
+        .select({ id: schema.users.id, hash: schema.users.passwordHash, twoStep: schema.users.twoStep, status: schema.users.status })
         .from(schema.users)
         .where(eq(schema.users.email, emailAddr));
       if (!user) {
@@ -82,7 +83,26 @@ export function createAuthService(deps: { db: Db; env: Env }) {
         return null;
       }
       const ok = await verifyPassword(user.hash, password);
-      return ok && user.status === 'active' ? user.id : null;
+      return ok && user.status === 'active' ? { id: user.id, twoStep: user.twoStep } : null;
+    },
+
+    /** Emails a new 6-digit code. Only its hash is kept, in the caller's session. */
+    async sendCode(userId: string) {
+      const code = String(randomInt(1_000_000)).padStart(6, '0');
+      const u = await contact(db, userId);
+      if (!u) throw badRequest('This account cannot receive a code');
+      const hash = hashToken(`${userId}:${code}`);
+      await enqueueEmail(db, signInCodeEmail(u.email, u.name, code, u.lang), { category: 'account', dedupeKey: `code:${userId}:${randomUUID()}` });
+      return { userId, hash, expires: Date.now() + 10 * 60_000, tries: 0 };
+    },
+
+    async setTwoStep(userId: string, twoStep: boolean) {
+      await db.update(schema.users).set({ twoStep, updatedAt: new Date() }).where(eq(schema.users.id, userId));
+    },
+
+    async checkPassword(userId: string, password: string): Promise<boolean> {
+      const [u] = await db.select({ hash: schema.users.passwordHash }).from(schema.users).where(eq(schema.users.id, userId));
+      return !!u && verifyPassword(u.hash, password);
     },
 
     async verifyEmail(rawToken: string): Promise<void> {
@@ -166,6 +186,7 @@ export function createAuthService(deps: { db: Db; env: Env }) {
           id: schema.users.id,
           email: schema.users.email,
           emailVerified: schema.users.emailVerifiedAt,
+          twoStep: schema.users.twoStep,
           fullName: schema.userProfiles.fullName,
           preferredLanguage: schema.userProfiles.preferredLanguage,
         })

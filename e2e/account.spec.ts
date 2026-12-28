@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { PASSWORD, login, mailLink, open, signUp } from './helpers';
+import { PASSWORD, login, mailCode, mailLink, open, signUp } from './helpers';
 
 test('profile, privacy choices, export, deletion and changing your mind', async ({ browser }) => {
   const errors: string[] = [];
@@ -56,6 +56,28 @@ test('forgotten password', async ({ browser }) => {
   await page.getByRole('button', { name: 'Change password' }).click();
   await expect(page.getByText('Your password was changed.')).toBeVisible();
   await login(page, email, 'a-completely-new-one');
+});
+
+test('two-step sign-in', async ({ browser }) => {
+  const page = await open(browser);
+  const email = await signUp(page, 'Tara Twostep');
+  await page.getByRole('link', { name: 'Privacy centre' }).click();
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  await page.getByLabel('Code from the email').fill(await mailCode(email));
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  await expect(page.getByText('Two-step sign-in is on.')).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  const code = await mailCode(email, 1);
+  await page.getByLabel('Code from the email').fill(code === '000000' ? '111111' : '000000');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('That code is not correct')).toBeVisible();
+  await page.getByLabel('Code from the email').fill(code);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 });
 
 test('public pages work on a phone, in both languages', async ({ browser }) => {
