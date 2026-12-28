@@ -44,10 +44,22 @@ const schema = z.object({
 
 export type Env = z.infer<typeof schema>;
 
-export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  // Render provides the public address; it is the right default for links and allowed origins there.
+/**
+ * On Render the site is always public. A development .env copied into the dashboard must not switch off secure
+ * cookies and per-visitor rate limits, or point email links and chat at localhost.
+ */
+function onRender(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const url = source.RENDER_EXTERNAL_URL;
-  const parsed = schema.safeParse(url ? { ...source, APP_URL: source.APP_URL || url, WEB_ORIGIN: source.WEB_ORIGIN || url } : source);
+  if (source.RENDER !== 'true' || !url) return source;
+  const publicOr = (v: string | undefined) => (!v || /\/\/(localhost|127\.0\.0\.1)/.test(v) ? url : v);
+  return {
+    ...source, NODE_ENV: 'production', APP_URL: publicOr(source.APP_URL), WEB_ORIGIN: publicOr(source.WEB_ORIGIN),
+    GMAIL_SEND_VIA: source.GMAIL_SEND_VIA || 'https', RUN_WORKER: source.RUN_WORKER || 'true',
+  };
+}
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const parsed = schema.safeParse(onRender(source));
   if (!parsed.success) {
     console.error('Invalid environment configuration:', z.flattenError(parsed.error).fieldErrors);
     throw new Error('Invalid environment configuration');
