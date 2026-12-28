@@ -7,6 +7,6 @@ export default defineConfig({
   server: {
     port: 5173,
     // Same-origin in dev so the session cookie is first-party. In production use a Vercel rewrite for /api/*.
-    proxy: { '/api': { target: 'http://localhost:4000', changeOrigin: false } },
+    proxy: { '/api': { target: 'http://localhost:4000', changeOrigin: false, ws: true } },
   },
 });

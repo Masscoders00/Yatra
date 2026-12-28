@@ -38,6 +38,8 @@ export function OrganizerTripsPage() {
               <p className="text-sm text-stone-600">{trip.destination.name} · {trip.startDate}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {['published', 'applications_closed', 'selection'].includes(s) && <Link to={`/organizer/trips/${trip.id}/applicants`}><Button variant="secondary">{t('applicants.manage')}</Button></Link>}
+                {['published', 'applications_closed', 'selection', 'confirmed', 'in_progress', 'completed'].includes(s) && <Link to={`/trips/${trip.id}/hub`}><Button variant="secondary">{t('hub.open')}</Button></Link>}
+                {['applications_closed', 'selection'].includes(s) && <Button onClick={() => act.mutate({ id: trip.id, action: 'confirm-trip' })}>{t('organizer.confirmTrip')}</Button>}
                 {s === 'draft' && <Link to={`/organizer/trips/${trip.id}/edit`}><Button variant="secondary">{t('common.edit')}</Button></Link>}
                 {s === 'draft' && <Button onClick={() => act.mutate({ id: trip.id, action: 'submit' })}>{t('organizer.submitForApproval')}</Button>}
                 {s === 'pending_approval' && <Button variant="secondary" onClick={() => act.mutate({ id: trip.id, action: 'withdraw' })}>{t('organizer.withdraw')}</Button>}

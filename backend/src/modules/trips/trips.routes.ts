@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from '../../db/client.js';
 import { schema } from '../../db/client.js';
@@ -34,13 +34,17 @@ export function tripsRouter({ db, trips }: { db: Db; trips: TripsService }): Rou
     res.json({ trips: rows.map((t) => serializeTrip(t, name)) });
   });
 
-  // Published trips are public; any other status is visible to the owner and admins only.
+  // Published trips are public; any other status is visible to the owner, admins and people who applied.
   r.get('/:id', async (req, res) => {
     const id = uuid.safeParse(req.params.id);
     if (!id.success) throw notFound('Trip not found');
     const [trip] = await db.select().from(schema.trips).where(eq(schema.trips.id, id.data));
     const privileged = !!req.user && (trip?.organizerId === req.user.id || req.user.roles.includes('admin'));
-    if (!trip || !(PUBLIC_STATUSES.includes(trip.status) || privileged)) throw notFound('Trip not found');
+    const [applied] = trip && req.user && !privileged
+      ? await db.select({ id: schema.applications.id }).from(schema.applications)
+          .where(and(eq(schema.applications.tripId, trip.id), eq(schema.applications.applicantId, req.user.id))).limit(1)
+      : [];
+    if (!trip || !(PUBLIC_STATUSES.includes(trip.status) || privileged || applied)) throw notFound('Trip not found');
     const history = privileged
       ? await db.select().from(schema.tripLifecycleHistory).where(eq(schema.tripLifecycleHistory.tripId, trip.id)).orderBy(schema.tripLifecycleHistory.createdAt)
       : undefined;
@@ -65,6 +69,10 @@ export function tripsRouter({ db, trips }: { db: Db; trips: TripsService }): Rou
 
   r.post('/:id/close-applications', ...organizerOnly, async (req, res) => {
     res.json({ trip: await trips.changeStatus(req, uuid.parse(req.params.id), 'applications_closed', 'owner') });
+  });
+
+  r.post('/:id/confirm-trip', ...organizerOnly, async (req, res) => {
+    res.json({ trip: await trips.confirmTrip(req, uuid.parse(req.params.id)) });
   });
 
   r.post('/:id/cancel', ...organizerOnly, async (req, res) => {

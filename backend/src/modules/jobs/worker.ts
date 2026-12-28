@@ -3,7 +3,7 @@ import { schema } from '../../db/client.js';
 import type { Env } from '../../config/env.js';
 import { dispatchOutbox, sanitizeError } from '../email/outbox.js';
 import type { EmailService } from '../email/email.service.js';
-import { closeExpiredApplications, expireHolds, queueReminders } from './jobs.js';
+import { closeExpiredApplications, expireHolds, progressTrips, queueReminders } from './jobs.js';
 
 export interface Logger { info: (...a: unknown[]) => void; error: (...a: unknown[]) => void }
 
@@ -44,6 +44,7 @@ export function startWorker(deps: { db: Db; env: Env; email: EmailService; log?:
     if (Date.now() - lastSlow >= 60_000) {
       lastSlow = Date.now();
       await run('close_applications', () => closeExpiredApplications(db));
+      await run('progress_trips', () => progressTrips(db));
       await run('queue_reminders', () => queueReminders(db, env));
     }
   }

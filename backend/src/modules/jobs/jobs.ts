@@ -1,4 +1,4 @@
-import { and, eq, inArray, lte, sql } from 'drizzle-orm';
+import { and, eq, inArray, lte, sql, type SQL } from 'drizzle-orm';
 import type { Db, Tx } from '../../db/client.js';
 import { schema } from '../../db/client.js';
 import type { Env } from '../../config/env.js';
@@ -17,7 +17,7 @@ export async function enqueueHoldEmail(tx: Db | Tx, env: Env, h: PromotedHold): 
     .innerJoin(trips, eq(trips.id, h.tripId))
     .where(eq(users.id, h.applicantId));
   if (!row) return;
-  await enqueueEmail(tx, seatHoldEmail(row.email, row.name, row.title, `${env.APP_URL}/my-applications`, h.expiresAt, row.lang as Lang), {
+  await enqueueEmail(tx, seatHoldEmail(row.email, row.name, row.title, `${env.APP_URL}/applications`, h.expiresAt, row.lang as Lang), {
     category: 'seat_hold', dedupeKey: `hold:${h.applicationId}:${h.expiresAt.toISOString()}`,
   });
 }
@@ -87,7 +87,7 @@ export async function queueReminders(db: Db, env: Env, now = new Date()): Promis
     for (const r of rows) {
       await enqueueEmail(
         db,
-        reminderEmail(r.email, r.name, r.title, r.startDate, kind, `${env.APP_URL}/my-applications`, r.lang as Lang),
+        reminderEmail(r.email, r.name, r.title, r.startDate, kind, `${env.APP_URL}/applications`, r.lang as Lang),
         { category: 'reminder', dedupeKey: `reminder:${kind}:${r.tripId}:${r.userId}` },
       );
       queued++;
@@ -96,3 +96,21 @@ export async function queueReminders(db: Db, env: Env, now = new Date()): Promis
   return queued;
 }
 
+
+/**
+ * confirmed -> in_progress on the start date, in_progress -> completed after the end date,
+ * both at local midnight in the trip's timezone (system actor).
+ */
+export async function progressTrips(db: Db, now = new Date()): Promise<number> {
+  const move = (from: 'confirmed' | 'in_progress', to: 'in_progress' | 'completed', due: SQL) =>
+    db.transaction(async (tx) => {
+      const moved = await tx.update(trips).set({ status: to, updatedAt: now }).where(and(eq(trips.status, from), due)).returning({ id: trips.id });
+      if (moved.length) {
+        await tx.insert(tripLifecycleHistory).values(moved.map((t) => ({ tripId: t.id, fromStatus: from, toStatus: to, note: 'Scheduled' })));
+      }
+      return moved.length;
+    });
+  const started = await move('confirmed', 'in_progress', sql`(${trips.startDate}::timestamp at time zone ${trips.timezone}) <= ${now}`);
+  const ended = await move('in_progress', 'completed', sql`((${trips.endDate}::timestamp + interval '1 day') at time zone ${trips.timezone}) <= ${now}`);
+  return started + ended;
+}

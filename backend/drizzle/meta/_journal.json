@@ -36,6 +36,13 @@
       "when": 1797932348821,
       "tag": "0004_clear_unicorn",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798441338885,
+      "tag": "0005_ordinary_namorita",
+      "breakpoints": true
     }
   ]
 }

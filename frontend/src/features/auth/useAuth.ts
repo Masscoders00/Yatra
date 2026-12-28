@@ -42,6 +42,7 @@ export function useLogout() {
     mutationFn: () => api('/auth/logout', { method: 'POST' }),
     onSuccess: () => {
       setCsrfToken(null);
+      qc.clear(); // trip chats and reports must not stay visible to the next person on this device
       qc.setQueryData(['me'], null);
     },
   });

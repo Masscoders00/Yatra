@@ -1,8 +1,11 @@
 import type { Request } from 'express';
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq, inArray } from 'drizzle-orm';
 import type { Db, Tx } from '../../db/client.js';
 import { schema } from '../../db/client.js';
 import { AppError, badRequest, notFound } from '../../shared/errors.js';
+import type { Env } from '../../config/env.js';
+import { enqueueEmail } from '../email/outbox.js';
+import { noticeEmail } from '../email/templates.js';
 import { audit } from '../audit/audit.service.js';
 import { canTransition, EDITABLE_STATUSES, type Actor, type TripStatus } from './lifecycle.js';
 import {
@@ -50,7 +53,7 @@ const toColumns = (f: Partial<TripFields>) => {
   };
 };
 
-export function createTripsService(db: Db) {
+export function createTripsService(db: Db, env: Env) {
   async function organizerName(userId: string): Promise<string | null> {
     const [o] = await db
       .select({ n: schema.organizerProfiles.displayName })
@@ -85,7 +88,36 @@ export function createTripsService(db: Db) {
     return updated!;
   }
 
+  /** Tells everyone with a live application, in the same transaction as the cancellation. */
+  async function notifyCancelled(tx: Tx, trip: TripRow) {
+    const people = await tx
+      .select({ id: schema.users.id, email: schema.users.email, name: schema.userProfiles.fullName, lang: schema.userProfiles.preferredLanguage })
+      .from(schema.applications)
+      .innerJoin(schema.users, eq(schema.users.id, schema.applications.applicantId))
+      .innerJoin(schema.userProfiles, eq(schema.userProfiles.userId, schema.users.id))
+      .where(and(eq(schema.applications.tripId, trip.id), inArray(schema.applications.status, ['submitted', 'shortlisted', 'waitlisted', 'selected'])));
+    for (const p of people) {
+      await enqueueEmail(tx, noticeEmail('tripCancelled', p.email, p.name, trip.title, `${env.APP_URL}/applications`, p.lang), {
+        category: 'trip_cancelled', dedupeKey: `trip-cancelled:${trip.id}:${p.id}`,
+      });
+    }
+  }
+
   return {
+    /** The organizer commits to running the trip. Needs at least one confirmed traveller. */
+    async confirmTrip(req: Request, tripId: string) {
+      const row = await db.transaction(async (tx) => {
+        const ownerId = req.user!.id;
+        const [trip] = await tx.select().from(schema.trips).where(and(eq(schema.trips.id, tripId), eq(schema.trips.organizerId, ownerId))).for('update');
+        if (!trip) throw notFound('Trip not found');
+        const [seats] = await tx.select({ n: count() }).from(schema.reservations)
+          .where(and(eq(schema.reservations.tripId, tripId), eq(schema.reservations.status, 'confirmed')));
+        if (!seats?.n) throw new AppError(409, 'no_travellers', 'At least one traveller must confirm a seat first');
+        if (trip.status === 'applications_closed') await transition(tx, req, tripId, 'selection', 'owner', { ownerId });
+        return transition(tx, req, tripId, 'confirmed', 'owner', { ownerId });
+      });
+      return serializeTrip(row, await organizerName(row.organizerId));
+    },
     organizerName,
     transition,
 
@@ -145,9 +177,11 @@ export function createTripsService(db: Db) {
     },
 
     async changeStatus(req: Request, tripId: string, to: TripStatus, actor: Actor, note?: string) {
-      const row = await db.transaction((tx) =>
-        transition(tx, req, tripId, to, actor, { note, ownerId: actor === 'owner' ? req.user!.id : undefined }),
-      );
+      const row = await db.transaction(async (tx) => {
+        const updated = await transition(tx, req, tripId, to, actor, { note, ownerId: actor === 'owner' ? req.user!.id : undefined });
+        if (to === 'cancelled') await notifyCancelled(tx, updated);
+        return updated;
+      });
       return serializeTrip(row, await organizerName(row.organizerId));
     },
   };

@@ -13,6 +13,8 @@ import { ProfilePage } from './pages/ProfilePage';
 import { OrganizerApplyPage } from './pages/OrganizerApplyPage';
 import { OrganizerTripsPage } from './pages/OrganizerTripsPage';
 import { TripFormPage } from './pages/TripFormPage';
+import { TripHubPage } from './pages/TripHubPage';
+import { ModerationPage } from './pages/ModerationPage';
 import { AdminPage } from './pages/AdminPage';
 
 export function App() {
@@ -25,6 +27,8 @@ export function App() {
         <Route path="verify-email" element={<VerifyEmailPage />} />
         <Route path="trips" element={<ExplorePage />} />
         <Route path="trips/:id" element={<TripDetailPage />} />
+        <Route path="trips/:id/hub" element={<RequireRole><TripHubPage /></RequireRole>} />
+        <Route path="moderation" element={<RequireRole role={['admin', 'moderator']}><ModerationPage /></RequireRole>} />
         <Route path="profile" element={<RequireRole><ProfilePage /></RequireRole>} />
         <Route path="organizer/apply" element={<RequireRole><OrganizerApplyPage /></RequireRole>} />
         <Route path="organizer/trips" element={<RequireRole role="organizer"><OrganizerTripsPage /></RequireRole>} />

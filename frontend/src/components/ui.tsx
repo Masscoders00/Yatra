@@ -58,10 +58,10 @@ export function StatusBadge({ status }: { status: string }) {
 }
 
 /** Client-side route guard for UX only; the API enforces the real access rules. */
-export function RequireRole({ role, children }: { role?: string; children: ReactNode }) {
+export function RequireRole({ role, children }: { role?: string | string[]; children: ReactNode }) {
   const { data: me, isLoading } = useMe();
   if (isLoading) return null;
   if (!me) return <Navigate to="/login" replace />;
-  if (role && !me.roles.includes(role)) return <Navigate to="/" replace />;
+  if (role && ![role].flat().some((r) => me.roles.includes(r))) return <Navigate to="/" replace />;
   return <>{children}</>;
 }

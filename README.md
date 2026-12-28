@@ -54,13 +54,27 @@ credentials and the `X-CSRF-Token` header are allowed.
 | Auth | `GET /auth/csrf`, `POST /auth/register`, `/login`, `/logout`, `/verify-email`, `/resend-verification`, `GET /auth/me` |
 | Profile | `GET/PATCH /profiles/me`, `PUT /profiles/me/preferences` |
 | Organizer onboarding | `POST /organizers/applications`, `GET /organizers/applications/me` |
-| Trips (organizer) | `POST /trips`, `GET /trips/mine`, `PATCH /trips/:id` (drafts only), `POST /trips/:id/submit`, `/withdraw`, `/close-applications`, `/cancel` |
+| Trips (organizer) | `POST /trips`, `GET /trips/mine`, `PATCH /trips/:id` (drafts only), `POST /trips/:id/submit`, `/withdraw`, `/close-applications`, `/confirm-trip`, `/cancel` |
 | Discovery (public) | `GET /trips?q=&state=&category=&pace=&accommodation=&interests=a,b&dateFrom=&dateTo=&budgetMin=&budgetMax=&lat=&lng=&radiusKm=&sort=&page=&pageSize=`, `GET /trips/:id` |
 | Selection (Stage 3) | `POST /applications/:id/select` (organizer, 30-min hold), `/confirm`, `/cancel-seat` (traveller). `GET /trips/:id/applications` now includes advisory compatibility and seat counts |
+| Trip space (Stage 5, members only) | `GET /trips/:id/hub`, `GET/PUT /trips/:id/itinerary` (versioned), `GET/PUT /trips/:id/emergency`, `GET /trips/:id/messages`, `DELETE /trips/:id/messages/:messageId`, `PUT /trips/:id/mutes/:userId`, `GET/POST /trips/:id/reviews`; public `GET /trips/:id/organizer-reviews` |
+| Safety | `POST /trips/:id/incidents`, `GET /trips/:id/incidents/mine`, `POST /reports` |
+| Moderation (admin, moderator) | `GET /moderation/incidents`, `GET/PATCH /moderation/incidents/:id`, `GET /moderation/staff`, `GET /moderation/reports`, `POST /moderation/reports/:id/resolve` |
 | Admin email ops | `GET /admin/email-outbox?status=dead` (delivery status, recent jobs), `POST /admin/email-outbox/:id/resend` (audited) |
 | Admin | `GET /admin/organizer-applications`, `POST /admin/organizer-applications/:id/decision`, `GET /admin/trips`, `POST /admin/trips/:id/approve`, `/reject`, `/cancel` |
 
 All non-GET requests need the `x-csrf-token` header (from `GET /auth/csrf` or the login response).
+
+## Trip chat
+
+Live chat uses a WebSocket at `/api/v1/ws/trips/:id/chat` with the normal session cookie. The connection's origin must be in
+`WEB_ORIGIN`. Vercel rewrites do not carry WebSockets, so in production set `VITE_API_URL` to the backend's own domain.
+Messages are broadcast in memory: run a single API instance, or add Postgres `LISTEN/NOTIFY` before scaling out.
+
+## Database access
+
+`npm run db:migrate` enables row-level security on every table with no policies, which blocks Supabase's public Data API.
+The backend connects as the table owner and is unaffected.
 
 ## Deployment (Docker)
 

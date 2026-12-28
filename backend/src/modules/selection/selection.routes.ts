@@ -12,7 +12,7 @@ import { seatConfirmedEmail, type Lang } from '../email/templates.js';
 import { enqueueHoldEmail } from '../jobs/jobs.js';
 import { REVIEWABLE_TRIP_STATUSES } from '../applications/rules.js';
 import {
-  assertConfirmable, countSeats, createHold, lockTrip, promoteWaitlist, releaseExpiredHolds, seatsAvailable,
+  SEAT_TRIP_STATUSES, assertConfirmable, countSeats, createHold, lockTrip, promoteWaitlist, releaseExpiredHolds, seatsAvailable,
 } from './holds.js';
 
 const uuid = z.string().uuid();
@@ -67,6 +67,7 @@ export function selectionRouter({ db, env }: { db: Db; env: Env }): Router {
         const [live] = await tx.select().from(reservations)
           .where(and(eq(reservations.applicationId, id), inArray(reservations.status, ['held', 'confirmed'])));
         if (!live) throw new AppError(409, 'no_seat', 'You do not hold a seat on this trip');
+        if (!SEAT_TRIP_STATUSES.includes(trip.status)) throw new AppError(409, 'trip_not_open', 'This trip is no longer taking confirmations');
         assertConfirmable(live, now);
         await tx.update(reservations).set({ status: 'confirmed', confirmedAt: now }).where(eq(reservations.id, live.id));
         await tx.insert(applicationDecisions).values({ applicationId: id, fromStatus: 'selected', toStatus: 'selected', decidedBy: req.user!.id, reason: 'Seat confirmed by traveller' });
@@ -75,7 +76,7 @@ export function selectionRouter({ db, env }: { db: Db; env: Env }): Router {
           .select({ email: users.email, name: userProfiles.fullName, lang: userProfiles.preferredLanguage })
           .from(users).innerJoin(userProfiles, eq(userProfiles.userId, users.id)).where(eq(users.id, req.user!.id));
         if (who) {
-          await enqueueEmail(tx, seatConfirmedEmail(who.email, who.name, trip.title, trip.startDate, `${env.APP_URL}/my-applications`, who.lang as Lang), {
+          await enqueueEmail(tx, seatConfirmedEmail(who.email, who.name, trip.title, trip.startDate, `${env.APP_URL}/applications`, who.lang as Lang), {
             category: 'seat_confirmed', dedupeKey: `confirmed:${id}`,
           });
         }
@@ -103,7 +104,8 @@ export function selectionRouter({ db, env }: { db: Db; env: Env }): Router {
       const [own] = await tx.select({ tripId: applications.tripId }).from(applications)
         .where(and(eq(applications.id, id), eq(applications.applicantId, req.user!.id)));
       if (!own) throw notFound('Application not found');
-      await lockTrip(tx, own.tripId);
+      const trip = await lockTrip(tx, own.tripId);
+      if (!SEAT_TRIP_STATUSES.includes(trip.status)) throw new AppError(409, 'trip_not_open', 'A seat can only be given up before the trip starts');
       const [live] = await tx.select().from(reservations)
         .where(and(eq(reservations.applicationId, id), inArray(reservations.status, ['held', 'confirmed'])));
       if (!live) throw new AppError(409, 'no_seat', 'You do not hold a seat on this trip');

@@ -6,6 +6,8 @@ import { AppError, notFound } from '../../shared/errors.js';
 const { trips, applications, reservations, applicationDecisions } = schema;
 
 export const HOLD_MINUTES = 30;
+/** Trip statuses in which seats can still be confirmed, given up or offered to the waitlist. */
+export const SEAT_TRIP_STATUSES: string[] = ['published', 'applications_closed', 'selection', 'confirmed'];
 export const holdExpiry = (now = new Date()) => new Date(now.getTime() + HOLD_MINUTES * 60_000);
 
 /** Seats still free given confirmed seats and unexpired holds. Pure, for testing. */
@@ -66,6 +68,8 @@ export async function createHold(tx: Tx, tripId: string, app: { id: string; appl
 /** Offers up to `seats` freed seats to waitlisted applicants, oldest application first. */
 export async function promoteWaitlist(tx: Tx, tripId: string, seats: number, now: Date): Promise<PromotedHold[]> {
   if (seats <= 0) return [];
+  const [trip] = await tx.select({ status: trips.status }).from(trips).where(eq(trips.id, tripId));
+  if (!trip || !SEAT_TRIP_STATUSES.includes(trip.status)) return [];
   const next = await tx
     .select()
     .from(applications)

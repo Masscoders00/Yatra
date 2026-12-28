@@ -21,6 +21,7 @@ export function Layout() {
             {me?.roles.includes('organizer') && <Link to="/organizer/trips" className="text-stone-700">{t('nav.myTrips')}</Link>}
             {me && !me.roles.includes('organizer') && <Link to="/organizer/apply" className="text-stone-700">{t('nav.becomeOrganizer')}</Link>}
             {me?.roles.includes('admin') && <Link to="/admin" className="text-stone-700">{t('nav.admin')}</Link>}
+            {me?.roles.some((r) => r === 'admin' || r === 'moderator') && <Link to="/moderation" className="text-stone-700">{t('nav.moderation')}</Link>}
             {me && <Link to="/applications" className="text-stone-700">{t('nav.myApplications')}</Link>}
             {me && <Link to="/profile" className="text-stone-700">{t('nav.profile')}</Link>}
             <button onClick={toggleLang} className="text-stone-600 hover:text-stone-900">{t('nav.language')}</button>

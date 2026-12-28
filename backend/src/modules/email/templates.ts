@@ -95,3 +95,28 @@ export const seatConfirmedEmail = (to: string, name: string, title: string, star
 
 export const reminderEmail = (to: string, name: string, title: string, startDate: string, kind: '7d' | '1d', link: string, lang: Lang) =>
   simpleEmail(to, name, simple[lang].reminderSubject(title), kind === '7d' ? simple[lang].reminder7(title, startDate) : simple[lang].reminder1(title, startDate), simple[lang].cta, link, lang);
+
+const notices = {
+  itinerary: {
+    en: { subject: (t: string) => `Itinerary updated: ${t}`, body: (t: string) => `The organizer made an important change to the itinerary for "${t}". Please check the latest plan.`, cta: 'View itinerary' },
+    hi: { subject: (t: string) => `यात्रा कार्यक्रम बदला: ${t}`, body: (t: string) => `आयोजक ने "${t}" के कार्यक्रम में एक महत्वपूर्ण बदलाव किया है। कृपया नया कार्यक्रम देखें।`, cta: 'कार्यक्रम देखें' },
+  },
+  tripCancelled: {
+    en: { subject: (t: string) => `Trip cancelled: ${t}`, body: (t: string) => `"${t}" has been cancelled and will not go ahead. If you paid the organizer directly, please contact them about a refund.`, cta: 'View my applications' },
+    hi: { subject: (t: string) => `यात्रा रद्द: ${t}`, body: (t: string) => `"${t}" रद्द कर दी गई है। यदि आपने आयोजक को सीधे भुगतान किया है, तो रिफंड के लिए कृपया उनसे संपर्क करें।`, cta: 'मेरे आवेदन देखें' },
+  },
+  incidentUpdate: {
+    en: { subject: () => 'Update on your YATRA report', body: () => 'There is an update on a report you submitted. Sign in to read it.', cta: 'View my report' },
+    hi: { subject: () => 'आपकी YATRA रिपोर्ट पर अपडेट', body: () => 'आपकी भेजी गई रिपोर्ट पर एक अपडेट है। पढ़ने के लिए साइन इन करें।', cta: 'मेरी रिपोर्ट देखें' },
+  },
+  // Deliberately carries no case details: email is not a confidential channel.
+  incidentAlert: {
+    en: { subject: () => 'Serious incident reported on YATRA', body: () => 'A high-severity incident report needs review. Sign in to see the details.', cta: 'Open moderation' },
+    hi: { subject: () => 'YATRA पर गंभीर घटना की रिपोर्ट', body: () => 'एक गंभीर घटना की रिपोर्ट की समीक्षा आवश्यक है। विवरण देखने के लिए साइन इन करें।', cta: 'मॉडरेशन खोलें' },
+  },
+} as const;
+
+export function noticeEmail(kind: keyof typeof notices, to: string, name: string, title: string, link: string, lang: Lang): EmailMessage {
+  const c = notices[kind][lang];
+  return simpleEmail(to, name, c.subject(title), c.body(title), c.cta, link, lang);
+}

@@ -18,6 +18,9 @@ import { createTripsService } from './modules/trips/trips.service.js';
 import { tripsAdminRouter, tripsRouter } from './modules/trips/trips.routes.js';
 import { applicationsRouter } from './modules/applications/applications.routes.js';
 import { emailAdminRouter } from './modules/email/email.admin.routes.js';
+import { createChatService } from './modules/execution/chat.service.js';
+import { executionRouter } from './modules/execution/execution.routes.js';
+import { moderationRouter } from './modules/execution/moderation.routes.js';
 import { selectionRouter } from './modules/selection/selection.routes.js';
 import { errorHandler, notFound } from './shared/errors.js';
 
@@ -34,7 +37,7 @@ export function createApp({ env, pool, rateLimits }: AppDeps) {
   });
   const db = createDb(pool);
   const auth = createAuthService({ db, env });
-  const trips = createTripsService(db);
+  const trips = createTripsService(db, env);
   const prod = env.NODE_ENV === 'production';
 
   const app = express();
@@ -49,23 +52,23 @@ export function createApp({ env, pool, rateLimits }: AppDeps) {
   app.options('/{*splat}', cors(corsOptions)); // answer preflights before any other middleware
   app.use(express.json({ limit: '100kb' }));
 
+  const chat = createChatService(db);
   const PgStore = connectPgSimple(session);
-  app.use(
-    session({
-      name: 'yatra.sid',
-      store: new PgStore({ pool, tableName: 'session' }),
-      secret: env.SESSION_SECRET,
-      resave: false,
-      saveUninitialized: false,
-      cookie: {
-        httpOnly: true,
-        // SameSite=None requires Secure; only enabled when frontend and backend are on different sites.
-        secure: prod || env.CROSS_SITE_COOKIES,
-        sameSite: env.CROSS_SITE_COOKIES ? 'none' : 'lax',
-        maxAge: 7 * 24 * 60 * 60 * 1000,
-      },
-    }),
-  );
+  const sessionMiddleware = session({
+    name: 'yatra.sid',
+    store: new PgStore({ pool, tableName: 'session' }),
+    secret: env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      // SameSite=None requires Secure; only enabled when frontend and backend are on different sites.
+      secure: prod || env.CROSS_SITE_COOKIES,
+      sameSite: env.CROSS_SITE_COOKIES ? 'none' : 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    },
+  });
+  app.use(sessionMiddleware);
   app.use(loadUser(db));
 
   const v1 = express.Router();
@@ -79,11 +82,13 @@ export function createApp({ env, pool, rateLimits }: AppDeps) {
   v1.use('/organizers', organizersRouter({ db }));
   v1.use(applicationsRouter({ db }));
   v1.use(selectionRouter({ db, env }));
+  v1.use(executionRouter({ db, env, chat }));
+  v1.use('/moderation', moderationRouter({ db, env, chat }));
   v1.use('/trips', tripsRouter({ db, trips }));
   v1.use('/admin', organizerAdminRouter({ db }), tripsAdminRouter({ db, trips }), emailAdminRouter({ db }));
   app.use('/api/v1', v1);
 
   app.use((_req, _res, next) => next(notFound('Route not found')));
   app.use(errorHandler);
-  return app;
+  return { app, chat, sessionMiddleware };
 }

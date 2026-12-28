@@ -1,6 +1,9 @@
 // Empty in dev (Vite proxies /api to the backend). Set VITE_API_URL to the backend origin when hosted separately.
 const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/$/, '');
 
+/** WebSocket URL on the API host (same host as the page unless VITE_API_URL is set). */
+export const wsUrl = (path: string) => `${(API_BASE || window.location.origin).replace(/^http/, 'ws')}/api/v1${path}`;
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string, public details?: unknown) {
     super(message);

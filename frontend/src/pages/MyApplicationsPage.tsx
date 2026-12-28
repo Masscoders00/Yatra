@@ -10,6 +10,8 @@ interface MyApplication {
   seatStatus: 'held' | 'confirmed' | null; holdExpiresAt: string | null;
 }
 
+const SEAT_OPEN = ['published', 'applications_closed', 'selection', 'confirmed'];
+
 export function MyApplicationsPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -40,11 +42,14 @@ export function MyApplicationsPage() {
             <p className="text-xs text-stone-500">{t('myApps.submitted')} {new Date(a.createdAt).toLocaleDateString()}</p>
             {a.seatStatus === 'confirmed' && (
               <div className="mt-3 space-y-2">
-                <p className="text-sm font-medium text-green-800">{t('myApps.confirmedSeat')}</p>
-                <Button variant="secondary" onClick={() => cancelSeat.mutate(a.id)}>{t('myApps.cancelSeat')}</Button>
+                <p className="text-sm font-medium text-green-800">{a.tripStatus === 'cancelled' ? t('myApps.tripCancelled') : t('myApps.confirmedSeat')}</p>
+                <div className="flex gap-2">
+                  <Link to={`/trips/${a.tripId}/hub`}><Button>{t('hub.open')}</Button></Link>
+                  {SEAT_OPEN.includes(a.tripStatus) && <Button variant="secondary" onClick={() => cancelSeat.mutate(a.id)}>{t('myApps.cancelSeat')}</Button>}
+                </div>
               </div>
             )}
-            {a.seatStatus === 'held' && a.holdExpiresAt && (
+            {a.seatStatus === 'held' && SEAT_OPEN.includes(a.tripStatus) && a.holdExpiresAt && (
               new Date(a.holdExpiresAt) > new Date() ? (
                 <div className="mt-3 space-y-2">
                   <p className="text-sm font-medium text-amber-800">{t('myApps.holdUntil')} {new Date(a.holdExpiresAt).toLocaleTimeString()}</p>

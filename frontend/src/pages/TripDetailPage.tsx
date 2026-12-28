@@ -13,6 +13,11 @@ export function TripDetailPage() {
   const { data: me } = useMe();
   const q = useQuery({ queryKey: ['trip', id], queryFn: () => api<{ trip: Trip }>(`/trips/${id}`) });
 
+  const reviews = useQuery({
+    queryKey: ['organizer-reviews', id], enabled: q.data?.trip.status === 'published',
+    queryFn: () => api<{ reviews: { id: string; rating: number; comment: string; reviewer: string; tripTitle: string }[] }>(`/trips/${id}/organizer-reviews`),
+  });
+
   if (q.isPending) return <p>{t('common.loading')}</p>;
   if (q.error || !q.data) return <ErrorText error={q.error} />;
   const trip = q.data.trip;
@@ -51,6 +56,14 @@ export function TripDetailPage() {
       <p className="rounded bg-stone-100 p-3 text-sm text-stone-600">{t('trip.paymentNote')}</p>
       {trip.status === 'published' && me?.id !== undefined && trip.organizer && <ApplyForm trip={trip} />}
       {trip.status === 'published' && !me && <ApplyForm trip={trip} />}
+      {!!reviews.data?.reviews.length && (
+        <section>
+          <h2 className="mb-1 font-semibold">{t('trip.organizerReviews')}</h2>
+          <ul className="space-y-2">{reviews.data.reviews.map((r) => (
+            <li key={r.id}><p>{t('hub.stars', { count: r.rating })}{r.comment ? `: ${r.comment}` : ''}</p><p className="text-sm text-stone-600">{r.reviewer}, {r.tripTitle}</p></li>
+          ))}</ul>
+        </section>
+      )}
       {trip.history && (
         <section>
           <h2 className="mb-1 font-semibold">{t('trip.history')}</h2>
