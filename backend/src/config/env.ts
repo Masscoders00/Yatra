@@ -23,6 +23,11 @@ const schema = z.object({
   SMTP_PORT: z.coerce.number().default(587),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
+  // Gmail via Google OAuth2 (Google Cloud Console). Takes priority over SMTP_* when all four are set.
+  GMAIL_USER: z.string().optional(),
+  GMAIL_CLIENT_ID: z.string().optional(),
+  GMAIL_CLIENT_SECRET: z.string().optional(),
+  GMAIL_REFRESH_TOKEN: z.string().optional(),
   // Run the background worker inside the API process. Default: on in development, off in production
   // (production runs `npm run worker` as its own process). "false" disables it explicitly.
   RUN_WORKER: z.enum(['true', 'false']).optional(),

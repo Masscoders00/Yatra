@@ -22,6 +22,11 @@ Emails go through a transactional outbox (`email_outbox`) and are sent by a back
 the console instead. The worker also expires seat holds and promotes the waitlist, closes applications after their
 deadline, and queues 7-day and 24-hour trip reminders.
 
+**Gmail (OAuth2, used first when all four `GMAIL_*` values are set):** in Google Cloud enable the Gmail API, publish the
+OAuth app, and create a *Web application* client with the redirect URI `http://localhost:53682/oauth2callback`. Put
+`GMAIL_USER`, `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET` in `backend/.env`, then run `npm run gmail:token -w @yatra/backend`
+and open the printed link; it saves `GMAIL_REFRESH_TOKEN` for you. `EMAIL_FROM` must use the same Gmail address.
+
 **SMTP (Brevo free tier):** create an account → SMTP & API → SMTP → generate an SMTP key, then set `SMTP_HOST=smtp-relay.brevo.com`,
 `SMTP_PORT=587`, `SMTP_USER` (login shown there), `SMTP_PASS` (the key) and `EMAIL_FROM` (a sender you verified in Brevo).
 
