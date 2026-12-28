@@ -1,7 +1,11 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/plus-jakarta-sans";
 
 /* Brand palette: deep teal, golden amber and a lime button colour. Every screen uses these names. */
 @theme {
+  --font-sans: 'Inter Variable', 'Nirmala UI', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-heading: 'Plus Jakarta Sans Variable', 'Nirmala UI', 'Noto Sans Devanagari', system-ui, sans-serif;
   --color-teal-50: #edf6f6;
   --color-teal-100: #d3e8e8;
   --color-teal-600: #1f6b6e;
@@ -17,6 +21,10 @@
 
 body {
   @apply bg-stone-50 text-stone-900 antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-heading);
 }
 
 :focus-visible {

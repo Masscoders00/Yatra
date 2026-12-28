@@ -14,7 +14,6 @@ export function Layout() {
   const { data: me } = useMe();
   const logout = useLogout();
   const openApplications = useMyApplications().data?.applications.filter((a) => !['withdrawn', 'declined'].includes(a.status) && !['completed', 'cancelled'].includes(a.tripStatus)).length ?? 0;
-  const role = me && (['admin', 'moderator', 'organizer', 'traveller'] as const).find((x) => me.roles.includes(x));
   const home = useLocation().pathname === '/';
   const resend = useMutation({ mutationFn: () => api('/auth/resend-verification', { method: 'POST' }) });
   const toggleLang = () => void i18n.changeLanguage(i18n.resolvedLanguage === 'hi' ? 'en' : 'hi');
@@ -26,6 +25,7 @@ export function Layout() {
           <Link to="/" className="text-xl font-bold tracking-wide text-gold-400">{t('app.name')}</Link>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <NavLink to="/trips" className={navLink}>{t('nav.explore')}</NavLink>
+            <NavLink to="/memberships" className={navLink}>{t('nav.memberships')}</NavLink>
             {me?.roles.includes('organizer') && <NavLink to="/organizer/trips" className={navLink}>{t('nav.myTrips')}</NavLink>}
             {me && !me.roles.includes('organizer') && <NavLink to="/organizer/apply" className={navLink}>{t('nav.becomeOrganizer')}</NavLink>}
             {me?.roles.includes('admin') && <NavLink to="/admin" end className={navLink}>{t('nav.admin')}</NavLink>}
@@ -36,7 +36,7 @@ export function Layout() {
               <>
                 <Link to="/profile" className="flex items-center gap-2 rounded-full border border-teal-600 bg-teal-800 py-1 pl-1 pr-3 hover:bg-teal-700">
                   <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-full bg-gold-400 text-xs font-bold text-teal-900">{initials(me.fullName)}</span>
-                  <span className="leading-tight"><span className="block text-xs font-semibold">{me.fullName}</span><span className="block text-xs text-gold-300">{role && t(`role.${role}`)}</span></span>
+                  <span className="leading-tight"><span className="block text-xs font-semibold">{me.fullName}</span><span className="block text-xs text-gold-300">{t('plans.member', { plan: t(`tier.${me.membership.tier}`) })}</span></span>
                 </Link>
                 <button onClick={() => logout.mutate()} className="font-medium text-gold-300 hover:underline">{t('nav.logout')}</button>
               </>
@@ -78,6 +78,7 @@ export function Layout() {
         </div>
         <nav className="flex flex-wrap gap-x-5 gap-y-2">
           <Link to="/trips">{t('nav.explore')}</Link>
+          <Link to="/memberships">{t('nav.memberships')}</Link>
           {me && <Link to="/profile">{t('nav.profile')}</Link>}
           <Link to="/terms">{t('legal.termsTitle')}</Link>
           <Link to="/privacy">{t('legal.privacyTitle')}</Link>

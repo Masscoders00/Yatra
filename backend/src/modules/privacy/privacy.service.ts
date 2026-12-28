@@ -41,6 +41,8 @@ export async function buildExport(db: Db | Tx, userId: string): Promise<Record<s
       .from(s.trips).where(eq(s.trips.organizerId, userId)),
     applications: await db.select({ trip: s.trips.title, startDate: s.trips.startDate, status: s.applications.status, answers: s.applications.answers, expectations: s.applications.expectations, profileSnapshot: s.applications.profileSnapshot, createdAt: s.applications.createdAt })
       .from(s.applications).innerJoin(s.trips, eq(s.trips.id, s.applications.tripId)).where(eq(s.applications.applicantId, userId)),
+    memberships: await db.select({ plan: s.memberships.tier, startsAt: s.memberships.startsAt, expiresAt: s.memberships.expiresAt }).from(s.memberships).where(eq(s.memberships.userId, userId)),
+    membershipRequests: await db.select({ plan: s.membershipRequests.tier, priceMinor: s.membershipRequests.priceMinor, status: s.membershipRequests.status, createdAt: s.membershipRequests.createdAt }).from(s.membershipRequests).where(eq(s.membershipRequests.userId, userId)),
     seats: await db.select({ trip: s.trips.title, status: s.reservations.status, confirmedAt: s.reservations.confirmedAt })
       .from(s.reservations).innerJoin(s.trips, eq(s.trips.id, s.reservations.tripId)).where(eq(s.reservations.applicantId, userId)),
     chatMessages: await db.select({ trip: s.trips.title, body: s.chatMessages.body, createdAt: s.chatMessages.createdAt })
@@ -128,9 +130,11 @@ export async function anonymizeUser(tx: Tx, userId: string, now: Date): Promise<
   await tx.delete(s.emailOutbox).where(eq(s.emailOutbox.toEmail, u.email));
   await tx.update(s.users).set({ email: `deleted-${userId}@deleted.invalid`, passwordHash: '!', emailVerifiedAt: null, status: 'deactivated', updatedAt: now }).where(eq(s.users.id, userId));
   await tx.update(s.userProfiles).set({ fullName: 'Deleted user', updatedAt: now }).where(eq(s.userProfiles.userId, userId));
-  for (const t of [s.travellerPreferences, s.organizerApplications, s.emailVerificationTokens, s.passwordResetTokens, s.dataExports, s.userRoles, s.chatMutes]) {
+  for (const t of [s.travellerPreferences, s.organizerApplications, s.emailVerificationTokens, s.passwordResetTokens, s.dataExports, s.userRoles, s.chatMutes, s.memberships]) {
     await tx.delete(t).where(eq(t.userId, userId));
   }
+  // Decided requests stay as a payment record; they hold no personal details.
+  await tx.delete(s.membershipRequests).where(and(eq(s.membershipRequests.userId, userId), eq(s.membershipRequests.status, 'pending')));
   await tx.update(s.organizerProfiles).set({ displayName: 'Former organizer', description: '', contactPhone: '', websiteUrl: null }).where(eq(s.organizerProfiles.userId, userId));
   const own = tx.select({ id: s.trips.id }).from(s.trips).where(eq(s.trips.organizerId, userId));
   await tx.delete(s.tripEmergencyInfo).where(inArray(s.tripEmergencyInfo.tripId, own));

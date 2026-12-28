@@ -25,7 +25,10 @@ const questions = z
 const interests = z.array(text(1, 40)).max(10).transform((a) => [...new Set(a.map((s) => s.toLowerCase()))]);
 const timezone = z.string().min(3).max(50);
 
+const minTier = z.enum(['free', 'explorer', 'voyager']);
+
 export const tripFields = z.object({
+  minTier: minTier.default('free'),
   questions: questions.default([]),
   title: text(3, 120),
   summary: text(10, 280),
@@ -68,7 +71,7 @@ export const createTripSchema = tripFields.superRefine((v, ctx) => {
 });
 
 // No defaults here: a field that is not sent must keep its stored value.
-export const updateTripSchema = tripFields.extend({ questions, interests, timezone }).partial().strict();
+export const updateTripSchema = tripFields.extend({ minTier, questions, interests, timezone }).partial().strict();
 
 /** Extra rules that only apply when a trip is submitted for approval. */
 export function submitIssues(t: { startDate: string; applicationDeadline: Date }, now = new Date()) {
@@ -87,6 +90,7 @@ export const discoverySchema = z
     state: z.string().trim().max(60).optional(),
     departureCity: z.string().trim().max(80).optional(),
     category: z.string().trim().toLowerCase().max(50).optional(),
+    tier: minTier.optional(),
     pace: z.enum(['relaxed', 'moderate', 'fast']).optional(),
     accommodation: z.enum(['hostel', 'budget_hotel', 'comfort_hotel', 'homestay', 'camping']).optional(),
     interests: csv.optional(),

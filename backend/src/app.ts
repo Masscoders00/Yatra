@@ -1,5 +1,6 @@
 import path from 'node:path';
 import express from 'express';
+import { membershipsAdminRouter, membershipsRouter } from './modules/memberships/memberships.routes.js';
 import helmet from 'helmet';
 import cors from 'cors';
 import session from 'express-session';
@@ -113,13 +114,14 @@ export function createApp({ env, pool, rateLimits }: AppDeps) {
   v1.use('/privacy', privacyRouter({ db, env, strict: rateLimits === false ? (_q, _s, n) => n() : limiter(20) }));
   v1.use('/auth', authRouter({ auth, db, rateLimits }));
   v1.use('/profiles', profilesRouter({ db }));
+  v1.use('/memberships', membershipsRouter({ db }));
   v1.use('/organizers', organizersRouter({ db }));
   v1.use(applicationsRouter({ db }));
   v1.use(selectionRouter({ db, env }));
   v1.use(executionRouter({ db, env, chat }));
   v1.use('/moderation', moderationRouter({ db, env, chat }));
   v1.use('/trips', tripsRouter({ db, trips }));
-  v1.use('/admin', organizerAdminRouter({ db }), tripsAdminRouter({ db, trips }), emailAdminRouter({ db }), systemRouter({ db }));
+  v1.use('/admin', organizerAdminRouter({ db }), tripsAdminRouter({ db, trips }), emailAdminRouter({ db }), systemRouter({ db }), membershipsAdminRouter({ db, env }));
   app.use('/api/v1', v1);
 
   app.use((_req, _res, next) => next(notFound('Route not found')));

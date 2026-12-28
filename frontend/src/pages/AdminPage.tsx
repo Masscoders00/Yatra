@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
-import type { Trip } from '../lib/types';
+import type { Tier } from '../lib/membership';
+import { formatMoney, type Trip } from '../lib/types';
 import { Button, ErrorText } from '../components/ui';
 
 interface OrgApp {
@@ -17,6 +18,11 @@ export function AdminPage() {
   const qc = useQueryClient();
   const apps = useQuery({ queryKey: ['admin-orgs'], queryFn: () => api<{ applications: OrgApp[] }>('/admin/organizer-applications') });
   const trips = useQuery({ queryKey: ['admin-trips'], queryFn: () => api<{ trips: Trip[] }>('/admin/trips') });
+  const upgrades = useQuery({ queryKey: ['admin-upgrades'], queryFn: () => api<{ requests: { id: string; tier: Tier; priceMinor: number; createdAt: string; name: string; email: string }[] }>('/admin/membership-requests') });
+  const decideUpgrade = useMutation({
+    mutationFn: (v: { id: string; decision: 'approve' | 'reject' }) => api(`/admin/membership-requests/${v.id}/decision`, { method: 'POST', body: { decision: v.decision } }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['admin-upgrades'] }),
+  });
   const [notes, setNotes] = useState<Record<string, string>>({});
 
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['admin-orgs'] }); void qc.invalidateQueries({ queryKey: ['admin-trips'] }); };
@@ -38,7 +44,23 @@ export function AdminPage() {
   return (
     <div className="space-y-10">
       <Link to="/admin/system" className="text-teal-700 underline">{t('system.title')}</Link>
-      <ErrorText error={decideOrg.error ?? decideTrip.error ?? apps.error ?? trips.error} />
+      <ErrorText error={decideUpgrade.error ?? upgrades.error ?? decideOrg.error ?? decideTrip.error ?? apps.error ?? trips.error} />
+      <section>
+        <h1 className="mb-3 text-xl font-bold">{t('admin.upgradeQueue')}</h1>
+        {upgrades.data?.requests.length === 0 && <p className="text-stone-600">{t('admin.empty')}</p>}
+        <ul className="space-y-3">
+          {upgrades.data?.requests.map((u) => (
+            <li key={u.id} className="rounded-lg border border-stone-200 bg-white p-4">
+              <p className="font-semibold">{u.name}: {t(`tier.${u.tier}`)}, {formatMoney(u.priceMinor, 'INR')}</p>
+              <p className="text-sm text-stone-600">{u.email}, {new Date(u.createdAt).toLocaleDateString()}</p>
+              <div className="mt-2 flex gap-2">
+                <Button disabled={decideUpgrade.isPending} onClick={() => decideUpgrade.mutate({ id: u.id, decision: 'approve' })}>{t('admin.activate')}</Button>
+                <Button variant="danger" disabled={decideUpgrade.isPending} onClick={() => decideUpgrade.mutate({ id: u.id, decision: 'reject' })}>{t('admin.reject')}</Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
       <section>
         <h1 className="mb-3 text-xl font-bold">{t('admin.organizerQueue')}</h1>
         {apps.data?.applications.length === 0 && <p className="text-stone-600">{t('admin.empty')}</p>}

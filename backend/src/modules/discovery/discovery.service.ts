@@ -20,6 +20,7 @@ export function createDiscoveryService(db: Db) {
       if (q.state) where.push(ilike(trips.destinationState, escapeLike(q.state)));
       if (q.departureCity) where.push(ilike(trips.departureCity, escapeLike(q.departureCity)));
       if (q.category) where.push(eq(trips.category, q.category));
+      if (q.tier) where.push(eq(trips.minTier, q.tier));
       if (q.pace) where.push(eq(trips.pace, q.pace));
       if (q.accommodation) where.push(eq(trips.accommodation, q.accommodation));
       if (q.interests?.length) where.push(sql`${trips.interests} && ${sql.param(q.interests)}::text[]`);
@@ -47,6 +48,7 @@ export function createDiscoveryService(db: Db) {
           .select({
             trip: trips,
             organizerName: schema.organizerProfiles.displayName,
+            taken: sql<number>`(select count(*)::int from ${schema.reservations} r where r.trip_id = ${trips.id} and (r.status = 'confirmed' or (r.status = 'held' and r.hold_expires_at > now())))`,
             distanceM: distanceM ?? sql<null>`null`,
           })
           .from(trips)
@@ -66,6 +68,7 @@ export function createDiscoveryService(db: Db) {
             questions: undefined,
             inclusions: undefined,
             exclusions: undefined,
+            spotsLeft: Math.max(0, r.trip.maxGroupSize - r.taken),
             distanceKm: r.distanceM == null ? undefined : Math.round(Number(r.distanceM) / 100) / 10,
           }),
         ),

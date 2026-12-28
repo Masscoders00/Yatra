@@ -15,7 +15,8 @@
     "admin": "Admin",
     "profile": "Profile",
     "myApplications": "My applications",
-    "moderation": "Moderation"
+    "moderation": "Moderation",
+    "memberships": "Memberships"
   },
   "home": {
     "title": "Find your people. Explore together.",
@@ -24,18 +25,19 @@
     "where": "Where to?",
     "find": "Find trips",
     "stepsTitle": "How to join a trip",
-    "step1Title": "Find a trip",
-    "step1Text": "Search by place, date and budget.",
-    "step2Title": "Apply to join",
-    "step2Text": "Answer a few questions from the organizer.",
+    "step1Title": "Choose your membership",
+    "step1Text": "Start free, or upgrade to apply for more trips.",
+    "step2Title": "Apply to a trip",
+    "step2Text": "Tell the organizer about your pace and answer a few questions.",
     "step3Title": "Confirm your seat",
-    "step3Text": "If you are selected, you have 30 minutes to confirm.",
+    "step3Text": "If you are selected, you have 30 minutes to confirm. Then join the group chat.",
     "organizeTitle": "Do you run group trips?",
     "organizeText": "List your trips and choose who joins.",
     "organizeCta": "Apply as an organizer",
     "upcoming": "Upcoming small group trips",
-    "upcomingText": "Choose a trip and apply to join.",
-    "seeAll": "See all {{n}} trips"
+    "seeAll": "See all {{n}} trips",
+    "allTrips": "All trips",
+    "planAccess": "Your plan: {{plan}}. You can apply to {{n}} of {{total}} trips."
   },
   "auth": {
     "email": "Email",
@@ -146,7 +148,11 @@
     "applied": "Applied",
     "applyToJoin": "Apply to join",
     "days_one": "{{count}} day",
-    "days_other": "{{count}} days"
+    "days_other": "{{count}} days",
+    "membership": "Open to",
+    "unlock": "Unlock ({{price}})",
+    "spotsLeft_one": "{{count}} spot left",
+    "spotsLeft_other": "{{count}} spots left"
   },
   "profile": {
     "title": "Travel preferences",
@@ -204,7 +210,8 @@
     "optionsHint": "At least two, separated by commas",
     "answerRequired": "Answer required",
     "removeQuestion": "Remove question",
-    "addQuestion": "Add a question"
+    "addQuestion": "Add a question",
+    "minTier": "Membership needed to apply"
   },
   "admin": {
     "organizerQueue": "Organizer applications",
@@ -212,7 +219,9 @@
     "approve": "Approve",
     "reject": "Reject",
     "note": "Note (required to reject)",
-    "empty": "Nothing waiting."
+    "empty": "Nothing waiting.",
+    "upgradeQueue": "Membership upgrades",
+    "activate": "Payment received, activate"
   },
   "apply": {
     "title": "Apply for this trip",
@@ -224,7 +233,9 @@
     "expectations": "What are you hoping for from this trip?",
     "terms": "I confirm my details are accurate and agree to the application terms.",
     "submit": "Submit application",
-    "already": "You have applied for this trip."
+    "already": "You have applied for this trip.",
+    "locked": "This trip needs the {{plan}} membership.",
+    "seePlans": "See memberships"
   },
   "myApps": {
     "title": "My applications",
@@ -435,7 +446,7 @@
       },
       {
         "h": "Payments",
-        "p": "YATRA does not take payments. Any payment, refund or cancellation charge is between you and the organizer, so agree on it before you travel."
+        "p": "Paid membership fees are paid to YATRA for one year and do not include the cost of any trip. YATRA does not take payments for trips. Any trip payment, refund or cancellation charge is between you and the organizer, so agree on it before you travel."
       },
       {
         "h": "Behaviour",
@@ -497,10 +508,44 @@
     "restart": "Start again",
     "staffBanner": "Your account can manage other people. Protect it with two-step sign-in."
   },
-  "role": {
-    "admin": "Administrator",
-    "moderator": "Moderator",
-    "organizer": "Organizer",
-    "traveller": "Traveller"
+  "tier": {
+    "free": "Free",
+    "explorer": "Explorer",
+    "voyager": "Voyager Pro"
+  },
+  "tierBadge": {
+    "free": "Free members",
+    "explorer": "Explorer",
+    "voyager": "Voyager Pro only"
+  },
+  "plans": {
+    "title": "Choose how much you want to explore",
+    "subtitle": "Start for free, or upgrade for a year to apply to more trips.",
+    "name": "{{plan}} membership",
+    "member": "{{plan}} member",
+    "perYear": "per year",
+    "current": "Your current plan",
+    "included": "Included in your plan",
+    "activeUntil": "Active until {{date}}",
+    "upgrade": "Upgrade to {{plan}}",
+    "signInToUpgrade": "Sign in to upgrade",
+    "requested": "Request received. We will contact you about payment, and your plan starts once we confirm it.",
+    "cancelRequest": "Cancel request",
+    "feeNote": "The membership fee does not include the cost of a trip. You pay each trip organizer directly.",
+    "free": [
+      "Apply to trips open to free members",
+      "Browse every trip on YATRA",
+      "Group chat and itinerary once your seat is confirmed"
+    ],
+    "explorer": [
+      "Apply to all Explorer trips across India",
+      "Everything in Free",
+      "Organizers see your application before those of free members"
+    ],
+    "voyager": [
+      "Apply to every trip, including Voyager Pro only",
+      "Everything in Explorer",
+      "Organizers see your application first"
+    ]
   }
 }

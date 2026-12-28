@@ -9,6 +9,7 @@ import { badRequest } from '../../shared/errors.js';
 import { burnPasswordCheck, hashPassword, verifyPassword } from './password.js';
 import { generateToken, hashToken } from './tokens.js';
 import { POLICY_VERSION, RESET_TTL_MINUTES } from '../privacy/policy.js';
+import { membershipOf } from '../memberships/memberships.js';
 import { contact, currentConsents, revokeSessions } from '../privacy/privacy.service.js';
 
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
@@ -195,7 +196,7 @@ export function createAuthService(deps: { db: Db; env: Env }) {
         .where(eq(schema.users.id, userId));
       const c = row && (await currentConsents(db, userId));
       return row && c
-        ? { ...row, emailVerified: row.emailVerified !== null, needsPolicy: c.terms?.version !== POLICY_VERSION || c.privacy?.version !== POLICY_VERSION }
+        ? { ...row, membership: await membershipOf(db, userId), emailVerified: row.emailVerified !== null, needsPolicy: c.terms?.version !== POLICY_VERSION || c.privacy?.version !== POLICY_VERSION }
         : null;
     },
   };

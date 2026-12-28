@@ -97,6 +97,10 @@ export const reminderEmail = (to: string, name: string, title: string, startDate
   simpleEmail(to, name, simple[lang].reminderSubject(title), kind === '7d' ? simple[lang].reminder7(title, startDate) : simple[lang].reminder1(title, startDate), simple[lang].cta, link, lang);
 
 const notices = {
+  membershipActive: {
+    en: { subject: (t: string) => `Your ${t} membership is active`, body: (t: string) => `Your YATRA ${t} membership is now active for one year. You can apply to every trip in your plan.`, cta: 'Explore trips' },
+    hi: { subject: (t: string) => `आपकी ${t} सदस्यता चालू है`, body: (t: string) => `आपकी YATRA ${t} सदस्यता अब एक वर्ष के लिए चालू है। आप अपने प्लान की सभी यात्राओं के लिए आवेदन कर सकते हैं।`, cta: 'यात्राएँ देखें' },
+  },
   itinerary: {
     en: { subject: (t: string) => `Itinerary updated: ${t}`, body: (t: string) => `The organizer made an important change to the itinerary for "${t}". Please check the latest plan.`, cta: 'View itinerary' },
     hi: { subject: (t: string) => `यात्रा कार्यक्रम बदला: ${t}`, body: (t: string) => `आयोजक ने "${t}" के कार्यक्रम में एक महत्वपूर्ण बदलाव किया है। कृपया नया कार्यक्रम देखें।`, cta: 'कार्यक्रम देखें' },

@@ -9,6 +9,8 @@ export const accommodationType = pgEnum('accommodation_type', [
   'hostel', 'budget_hotel', 'comfort_hotel', 'homestay', 'camping',
 ]);
 export const experienceLevel = pgEnum('experience_level', ['beginner', 'intermediate', 'experienced']);
+/** Lowest to highest; the order matters. */
+export const membershipTier = pgEnum('membership_tier', ['free', 'explorer', 'voyager']);
 export const tripStatus = pgEnum('trip_status', [
   'draft', 'pending_approval', 'published', 'applications_closed',
   'selection', 'confirmed', 'in_progress', 'completed', 'cancelled',
@@ -107,6 +109,8 @@ export const trips = pgTable(
     applicationDeadline: timestamp('application_deadline', { withTimezone: true }).notNull(),
     currency: text('currency').notNull().default('INR'),
     priceMinor: integer('price_minor').notNull(),
+    // Travellers need at least this plan to apply.
+    minTier: membershipTier('min_tier').notNull().default('free'),
     questions: jsonb('questions').$type<TripQuestion[]>().notNull().default(sql`'[]'::jsonb`),
     inclusions: text('inclusions').notNull(),
     exclusions: text('exclusions').notNull(),

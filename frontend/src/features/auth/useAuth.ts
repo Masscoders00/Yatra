@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, setCsrfToken } from '../../lib/api';
 
+import type { Tier } from '../../lib/membership';
+
 export interface Me {
   id: string;
   email: string;
@@ -10,6 +12,7 @@ export interface Me {
   roles: string[];
   needsPolicy: boolean;
   twoStep: boolean;
+  membership: { tier: Tier; expiresAt: string | null; requested: Tier | null };
 }
 
 export function useMe() {

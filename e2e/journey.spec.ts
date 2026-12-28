@@ -75,6 +75,19 @@ test('a trip from organizer sign-up to reviews', async ({ browser }) => {
     await bina!.goto('/');
     await expect(bina!.getByRole('article').filter({ hasText: title }).getByText('Applied')).toBeVisible();
     await shot(bina!, 'home-trips');
+    // The same trip, shown as a Voyager Pro trip to someone on the free plan.
+    await org!.route('**/api/v1/trips?*', async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      await route.fulfill({ response: res, json: { ...body, items: body.items.map((x: object) => ({ ...x, minTier: 'voyager' })) } });
+    });
+    await org!.goto('/');
+    const locked = org!.getByRole('article').filter({ hasText: title });
+    await expect(locked.getByText('Voyager Pro only')).toBeVisible();
+    await shot(org!, 'home-locked');
+    await locked.getByRole('link', { name: 'Unlock (₹2,000)' }).click();
+    await expect(org!).toHaveURL(/\/memberships$/);
+    await org!.unroute('**/api/v1/trips?*');
     await asha!.reload();
     await expect(asha!.getByText('You have applied for this trip.')).toBeVisible();
   });

@@ -3,10 +3,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
+import type { Tier } from '../lib/membership';
 import { Button, ErrorText, StatusBadge } from '../components/ui';
 
 interface Applicant {
-  id: string; status: string; createdAt: string; expectations: string;
+  id: string; status: string; tier: Tier; createdAt: string; expectations: string;
   answers: { questionId: string; label: string; answer: string | boolean | null }[];
   compatibility: { factors: { factor: string; result: 'match' | 'partial' | 'mismatch' | 'unknown'; reason: string }[] };
   profile: { fullName?: string; preferences?: { experience?: string; pace?: string; interests?: string[] } };
@@ -48,7 +49,7 @@ export function TripApplicantsPage() {
           return (
             <li key={a.id} className="space-y-2 rounded-lg border border-stone-200 bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold">{a.profile.fullName ?? '—'}</span>
+                <span className="font-semibold">{a.profile.fullName ?? '—'}{a.tier !== 'free' && <span className="ml-2 rounded-full bg-teal-100 px-2 py-0.5 text-xs text-teal-900">{t('plans.member', { plan: t(`tier.${a.tier}`) })}</span>}</span>
                 <StatusBadge status={a.status} />
               </div>
               {prefs && (

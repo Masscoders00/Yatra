@@ -19,6 +19,7 @@ import { CancelDeletionPage, ForgotPasswordPage, ResetPasswordPage } from './pag
 import { LegalPage } from './pages/LegalPage';
 import { PrivacyCentrePage } from './pages/PrivacyCentrePage';
 import { SystemPage } from './pages/SystemPage';
+import { MembershipsPage } from './pages/MembershipsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { AdminPage } from './pages/AdminPage';
 
@@ -30,6 +31,7 @@ export function App() {
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route path="verify-email" element={<VerifyEmailPage />} />
+        <Route path="memberships" element={<MembershipsPage />} />
         <Route path="trips" element={<ExplorePage />} />
         <Route path="trips/:id" element={<TripDetailPage />} />
         <Route path="trips/:id/hub" element={<RequireRole><TripHubPage /></RequireRole>} />

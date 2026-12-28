@@ -6,6 +6,7 @@ import { schema } from '../../db/client.js';
 import { requireAuth, requireVerifiedEmail } from '../../middleware/auth.js';
 import { AppError, notFound } from '../../shared/errors.js';
 import { audit } from '../audit/audit.service.js';
+import { activeTiers, membershipOf, rank } from '../memberships/memberships.js';
 import { evaluateCompatibility, summarize, type TravellerFacts } from '../selection/compatibility.js';
 import {
   APPLICATION_POLICY_VERSION, REVIEWABLE_TRIP_STATUSES, canDecide, canWithdraw, decisionTarget, validateAnswers,
@@ -52,6 +53,10 @@ export function applicationsRouter({ db }: { db: Db }): Router {
       if (!trip || trip.status !== 'published') throw notFound('Trip not found');
       if (trip.organizerId === userId) throw new AppError(403, 'own_trip', 'You cannot apply to your own trip');
       if (trip.applicationDeadline <= new Date()) throw new AppError(409, 'applications_closed', 'Applications for this trip are closed');
+
+      if (rank((await membershipOf(tx, userId)).tier) < rank(trip.minTier)) {
+        throw new AppError(403, 'membership_required', 'Your membership does not include this trip. Upgrade to apply.');
+      }
 
       const { snapshot, errors } = validateAnswers(trip.questions, input.answers);
       if (Object.keys(errors).length) throw new AppError(400, 'validation_error', 'Invalid request', errors);
@@ -142,15 +147,18 @@ export function applicationsRouter({ db }: { db: Db }): Router {
     if (!trip) throw notFound('Trip not found');
     // Applicant email/phone are never returned; organizers see only the application snapshot.
     const rows = await db
-      .select({ id: applications.id, status: applications.status, createdAt: applications.createdAt, answers: applications.answers, expectations: applications.expectations, profile: applications.profileSnapshot })
+      .select({ id: applications.id, applicantId: applications.applicantId, status: applications.status, createdAt: applications.createdAt, answers: applications.answers, expectations: applications.expectations, profile: applications.profileSnapshot })
       .from(applications)
       .where(and(eq(applications.tripId, tripId), status ? eq(applications.status, status) : inArray(applications.status, ['submitted', 'shortlisted', 'waitlisted', 'selected', 'declined'])))
       .orderBy(applications.createdAt);
-    const withCompat = rows.map((a) => {
+    const tiers = await activeTiers(db, rows.map((a) => a.applicantId));
+    const withCompat = rows.map(({ applicantId, ...a }) => {
       const prefs = ((a.profile as { preferences?: TravellerFacts }).preferences ?? {}) as TravellerFacts;
       const factors = evaluateCompatibility(trip, prefs);
-      return { ...a, compatibility: { factors, summary: summarize(factors) } };
+      return { ...a, tier: tiers.get(applicantId)?.tier ?? 'free' as const, compatibility: { factors, summary: summarize(factors) } };
     });
+    // Paid plans include being listed first; the sort keeps the application order within a plan.
+    withCompat.sort((a, b) => rank(b.tier) - rank(a.tier));
     const [seatRow] = await db.select({
       confirmed: sql<number>`count(*) filter (where ${schema.reservations.status} = 'confirmed')::int`,
       held: sql<number>`count(*) filter (where ${schema.reservations.status} = 'held' and ${schema.reservations.holdExpiresAt} > now())::int`,

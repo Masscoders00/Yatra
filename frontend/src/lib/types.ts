@@ -2,6 +2,8 @@ export const PACES = ['relaxed', 'moderate', 'fast'] as const;
 export const ACCOMMODATIONS = ['hostel', 'budget_hotel', 'comfort_hotel', 'homestay', 'camping'] as const;
 export const EXPERIENCES = ['beginner', 'intermediate', 'experienced'] as const;
 
+import type { Tier } from './membership';
+
 export interface Trip {
   id: string;
   status: string;
@@ -20,6 +22,8 @@ export interface Trip {
   applicationDeadline: string;
   applicationsOpen: boolean;
   price: { amountMinor: number; currency: string };
+  minTier: Tier;
+  spotsLeft?: number;
   questions?: Question[];
   inclusions?: string;
   exclusions?: string;

@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import { ACCOMMODATIONS, PACES, type Trip } from '../lib/types';
 import { Button, ErrorText, SelectField } from '../components/ui';
+import { TIERS } from '../lib/membership';
 import { Field } from '../components/Field';
 import { TripCard } from '../components/TripCard';
 
 interface Result { items: Trip[]; page: number; pageSize: number; total: number }
-const FILTERS = ['q', 'state', 'departureCity', 'dateFrom', 'dateTo', 'pace', 'accommodation', 'budgetMax', 'sort'] as const;
+const FILTERS = ['q', 'state', 'departureCity', 'dateFrom', 'dateTo', 'pace', 'accommodation', 'tier', 'budgetMax', 'sort'] as const;
 
 export function ExplorePage() {
   const { t } = useTranslation();
@@ -49,6 +50,10 @@ export function ExplorePage() {
         <SelectField label={t('trip.accommodation')} name="accommodation" defaultValue={params.get('accommodation') ?? ''}>
           <option value="">{t('explore.any')}</option>
           {ACCOMMODATIONS.map((a) => <option key={a} value={a}>{t(`accommodation.${a}`)}</option>)}
+        </SelectField>
+        <SelectField label={t('trip.membership')} name="tier" defaultValue={params.get('tier') ?? ''}>
+          <option value="">{t('explore.any')}</option>
+          {TIERS.map((x) => <option key={x} value={x}>{t(`tierBadge.${x}`)}</option>)}
         </SelectField>
         <SelectField label={t('trip.pace')} name="pace" defaultValue={params.get('pace') ?? ''}>
           <option value="">{t('explore.any')}</option>

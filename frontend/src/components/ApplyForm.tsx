@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import type { Trip } from '../lib/types';
+import { covers } from '../lib/membership';
 import { Button, ErrorText, SelectField, StatusBadge, TextArea } from './ui';
 import { useMe } from '../features/auth/useAuth';
 import { useMyApplications } from '../features/auth/useMyApplications';
@@ -32,6 +33,9 @@ export function ApplyForm({ trip }: { trip: Trip }) {
     return <p role="status" className="rounded bg-teal-50 p-3 text-teal-900">{t('apply.done')} <Link to="/applications" className="underline">{t('apply.viewMine')}</Link></p>;
   }
   if (mine.isPending) return <p>{t('common.loading')}</p>;
+  if (!covers(me.membership.tier, trip.minTier)) {
+    return <p className="rounded bg-gold-300 p-3 text-teal-900">{t('apply.locked', { plan: t(`tier.${trip.minTier}`) })} <Link to="/memberships" className="font-semibold underline">{t('apply.seePlans')}</Link></p>;
+  }
   if (!me.emailVerified) return <p className="rounded bg-amber-50 p-3 text-amber-900">{t('organizer.verifyFirst')}</p>;
 
   const submit = (e: FormEvent) => { e.preventDefault(); apply.mutate(); };

@@ -34,6 +34,7 @@ export function serializeTrip(t: TripRow, organizerName: string | null, extra: R
     applicationDeadline: t.applicationDeadline,
     applicationsOpen: t.status === 'published' && t.applicationDeadline > new Date(),
     price: { amountMinor: t.priceMinor, currency: t.currency },
+    minTier: t.minTier,
     questions: t.questions,
     inclusions: t.inclusions,
     exclusions: t.exclusions,

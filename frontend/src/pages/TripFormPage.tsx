@@ -5,12 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import { ACCOMMODATIONS, PACES, type Question, type Trip } from '../lib/types';
 import { Button, ErrorText, SelectField, TextArea } from '../components/ui';
+import { TIERS } from '../lib/membership';
 import { Field } from '../components/Field';
 
 // Options are edited as comma-separated text.
 type DraftQuestion = Omit<Question, 'options'> & { options: string };
 
 const empty = {
+  minTier: 'free',
   title: '', summary: '', description: '', category: '', interests: '', pace: 'moderate', accommodation: 'budget_hotel',
   destinationName: '', destinationState: '', lat: '', lng: '', departureCity: '', startDate: '', endDate: '',
   applicationDeadline: '', priceRupees: '', inclusions: '', exclusions: '', minGroupSize: '6', maxGroupSize: '12',
@@ -35,7 +37,7 @@ export function TripFormPage() {
     const tr = existing.data?.trip;
     if (!tr) return;
     setF({
-      title: tr.title, summary: tr.summary, description: tr.description ?? '', category: tr.category,
+      minTier: tr.minTier, title: tr.title, summary: tr.summary, description: tr.description ?? '', category: tr.category,
       interests: tr.interests.join(', '), pace: tr.pace, accommodation: tr.accommodation,
       destinationName: tr.destination.name, destinationState: tr.destination.state,
       lat: String(tr.destination.lat), lng: String(tr.destination.lng), departureCity: tr.departureCity,
@@ -49,6 +51,7 @@ export function TripFormPage() {
   const save = useMutation({
     mutationFn: () => {
       const body = {
+        minTier: f.minTier,
         title: f.title, summary: f.summary, description: f.description, category: f.category,
         interests: f.interests.split(',').map((s) => s.trim()).filter(Boolean),
         pace: f.pace, accommodation: f.accommodation,
@@ -80,6 +83,9 @@ export function TripFormPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t('tripForm.category')} required value={f.category} onChange={set('category')} />
         <Field label={t('profile.interests')} hint={t('profile.commaHint')} value={f.interests} onChange={set('interests')} />
+        <SelectField label={t('tripForm.minTier')} value={f.minTier} onChange={set('minTier')}>
+          {TIERS.map((x) => <option key={x} value={x}>{t(`tierBadge.${x}`)}</option>)}
+        </SelectField>
         <SelectField label={t('trip.pace')} value={f.pace} onChange={set('pace')}>
           {PACES.map((p) => <option key={p} value={p}>{t(`pace.${p}`)}</option>)}
         </SelectField>

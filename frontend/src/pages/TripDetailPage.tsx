@@ -27,6 +27,7 @@ export function TripDetailPage() {
     [t('trip.accommodation'), t(`accommodation.${trip.accommodation}`)],
     [t('trip.group'), t('trip.groupOf', { min: trip.groupSize.min, max: trip.groupSize.max })],
     [t('trip.deadline'), new Date(trip.applicationDeadline).toLocaleString(locale, { timeZone: trip.timezone })],
+    [t('trip.membership'), t(`tierBadge.${trip.minTier}`)],
     [t('trip.organizer'), trip.organizer.displayName ?? '—'],
   ];
 

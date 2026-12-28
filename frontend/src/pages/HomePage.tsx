@@ -1,16 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { TripCard } from '../components/TripCard';
 import { api } from '../lib/api';
 import type { Trip } from '../lib/types';
+import { TIERS, covers, type Tier } from '../lib/membership';
+import { Plans } from '../features/memberships/Plans';
 import { useMe } from '../features/auth/useAuth';
 
 export function HomePage() {
   const { t } = useTranslation();
   const { data: me } = useMe();
   const navigate = useNavigate();
-  const trips = useQuery({ queryKey: ['trips', 'home'], queryFn: () => api<{ items: Trip[]; total: number }>('/trips?pageSize=6') });
+  const trips = useQuery({ queryKey: ['trips', 'home'], queryFn: () => api<{ items: Trip[]; total: number }>('/trips?pageSize=50') });
+  const [tier, setTier] = useState<Tier | null>(null);
+  const all = trips.data?.items ?? [];
+  const shown = all.filter((x) => !tier || x.minTier === tier);
+  const plan = me?.membership.tier ?? 'free';
   const organizer = me?.roles.includes('organizer');
   const search = (form: FormData) => {
     const params = new URLSearchParams();
@@ -55,16 +62,29 @@ export function HomePage() {
             </li>
           ))}
         </ol>
-        {!!trips.data?.items.length && (
+        <section className="mt-16">
+          <h2 className="text-center text-3xl font-bold text-teal-900">{t('plans.title')}</h2>
+          <p className="mb-8 mt-2 text-center text-stone-600">{t('plans.subtitle')}</p>
+          <Plans />
+        </section>
+        {all.length > 0 && (
           <section className="mt-16">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 className="text-3xl font-bold text-teal-900">{t('home.upcoming')}</h2>
-                <p className="mt-1 text-stone-600">{t('home.upcomingText')}</p>
+                <p className="mt-1 text-stone-600">{t('home.planAccess', { plan: t(`tier.${plan}`), n: all.filter((x) => covers(plan, x.minTier)).length, total: all.length })}</p>
               </div>
-              {trips.data.total > trips.data.items.length && <Link to="/trips" className="font-semibold text-teal-700 underline">{t('home.seeAll', { n: trips.data.total })}</Link>}
+              <div className="flex flex-wrap gap-2">
+                {[null, ...TIERS].map((x) => (
+                  <button key={x ?? 'all'} aria-pressed={tier === x} onClick={() => setTier(x)}
+                    className={`rounded-full px-4 py-1.5 text-sm font-semibold ${tier === x ? 'bg-teal-900 text-white' : 'bg-teal-50 text-teal-900 hover:bg-teal-100'}`}>
+                    {x ? t(`tier.${x}`) : t('home.allTrips')} ({x ? all.filter((y) => y.minTier === x).length : all.length})
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{trips.data.items.map((x) => <TripCard key={x.id} trip={x} />)}</div>
+            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{shown.slice(0, 6).map((x) => <TripCard key={x.id} trip={x} />)}</div>
+            {shown.length > 6 && <Link to={tier ? `/trips?tier=${tier}` : '/trips'} className="mt-6 inline-block font-semibold text-teal-700 underline">{t('home.seeAll', { n: shown.length })}</Link>}
           </section>
         )}
         <div className="mt-16 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-gold-400 p-6 text-teal-900">
