@@ -9,7 +9,9 @@ test('ask for an upgrade, get approved, see the new plan', async ({ browser }) =
   const email = await signUp(page, 'Meera Member');
   await expect(page.getByRole('banner').getByText('Free member')).toBeVisible();
   await page.getByRole('link', { name: 'Memberships' }).first().click();
-  await page.getByRole('button', { name: 'Upgrade to Explorer' }).click();
+  await expect(page.getByText('Active plan', { exact: true })).toBeVisible();
+  await page.screenshot({ path: 'test-results/shots/plans-member.png', fullPage: true });
+  await page.getByRole('button', { name: 'Upgrade to ₹1,000 Explorer' }).click();
   await expect(page.getByText('Request received.')).toBeVisible();
   const admin = await open(browser, errors);
   await login(admin, 'admin@e2e.invalid', 'e2e-admin-password');
@@ -22,6 +24,7 @@ test('ask for an upgrade, get approved, see the new plan', async ({ browser }) =
   await expect(page.getByText(/Active until/)).toBeVisible();
   await expect(page.getByRole('banner').getByText('Explorer member')).toBeVisible();
   await page.setViewportSize({ width: 360, height: 740 });
+  await page.screenshot({ path: 'test-results/shots/plans-phone.png', fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   expect(errors).toEqual([]);
 });

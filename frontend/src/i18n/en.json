@@ -521,31 +521,46 @@
   "plans": {
     "title": "Choose how much you want to explore",
     "subtitle": "Start for free, or upgrade for a year to apply to more trips.",
-    "name": "{{plan}} membership",
+    "name": "{{plan}} Membership",
     "member": "{{plan}} member",
-    "perYear": "per year",
-    "current": "Your current plan",
+    "perYear": "/ year",
+    "current": "Current plan",
     "included": "Included in your plan",
     "activeUntil": "Active until {{date}}",
-    "upgrade": "Upgrade to {{plan}}",
+    "upgrade": "Upgrade to {{price}} {{plan}}",
     "signInToUpgrade": "Sign in to upgrade",
     "requested": "Request received. We will contact you about payment, and your plan starts once we confirm it.",
     "cancelRequest": "Cancel request",
     "feeNote": "The membership fee does not include the cost of a trip. You pay each trip organizer directly.",
     "free": [
-      "Apply to trips open to free members",
-      "Browse every trip on YATRA",
-      "Group chat and itinerary once your seat is confirmed"
+      "Apply to **trips open to free members**",
+      "Create a traveller profile and browse all itineraries",
+      "Standard application review"
     ],
     "explorer": [
-      "Apply to all Explorer trips across India",
-      "Everything in Free",
-      "Organizers see your application before those of free members"
+      "Unlock **all Explorer trips** across India",
+      "**Priority review:** organizers see you before free members",
+      "Group chat and itinerary once your seat is confirmed",
+      "Everything in Free"
     ],
     "voyager": [
-      "Apply to every trip, including Voyager Pro only",
-      "Everything in Explorer",
-      "Organizers see your application first"
-    ]
+      "**Unlimited access to all trips**, including Voyager Pro only",
+      "**First in line:** organizers see your application first",
+      "Everything in Explorer"
+    ],
+    "forever": "/ forever",
+    "active": "Active plan",
+    "recommended": "Recommended",
+    "pill": {
+      "free": "Starter",
+      "explorer": "Explorer",
+      "voyager": "All-access Pro"
+    },
+    "limited": "**Limited access:** free members can apply to **only a few selected trips**.",
+    "lockedTrips": "Explorer and Voyager Pro trips locked",
+    "about": {
+      "explorer": "Ideal for regular travellers exploring India's group routes.",
+      "voyager": "Complete access to every trip on YATRA."
+    }
   }
 }
