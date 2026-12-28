@@ -3,6 +3,7 @@ import { schema } from '../../db/client.js';
 import type { Env } from '../../config/env.js';
 import { dispatchOutbox, sanitizeError } from '../email/outbox.js';
 import type { EmailService } from '../email/email.service.js';
+import { applyRetention, executeDeletions, processExports } from '../privacy/privacy.service.js';
 import { closeExpiredApplications, expireHolds, progressTrips, queueReminders } from './jobs.js';
 
 export interface Logger { info: (...a: unknown[]) => void; error: (...a: unknown[]) => void }
@@ -17,6 +18,7 @@ export function startWorker(deps: { db: Db; env: Env; email: EmailService; log?:
   let stopped = false;
   let timer: NodeJS.Timeout | undefined;
   let lastSlow = 0;
+  let lastRetention = 0;
 
   async function run(job: string, fn: () => Promise<number>) {
     const [row] = await db.insert(schema.jobRuns).values({ job }).returning({ id: schema.jobRuns.id });
@@ -46,6 +48,12 @@ export function startWorker(deps: { db: Db; env: Env; email: EmailService; log?:
       await run('close_applications', () => closeExpiredApplications(db));
       await run('progress_trips', () => progressTrips(db));
       await run('queue_reminders', () => queueReminders(db, env));
+      await run('data_exports', () => processExports(db, env));
+      await run('account_deletions', () => executeDeletions(db));
+      if (Date.now() - lastRetention >= 6 * 3600_000) {
+        lastRetention = Date.now();
+        await run('retention', () => applyRetention(db, env));
+      }
     }
   }
 

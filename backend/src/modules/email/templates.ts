@@ -120,3 +120,27 @@ export function noticeEmail(kind: keyof typeof notices, to: string, name: string
   const c = notices[kind][lang];
   return simpleEmail(to, name, c.subject(title), c.body(title), c.cta, link, lang);
 }
+
+const account = {
+  passwordReset: {
+    en: { subject: 'Reset your YATRA password', body: 'Use this link to choose a new password. It works once and expires in 30 minutes. If you did not ask for this, you can ignore this email.', cta: 'Reset password' },
+    hi: { subject: 'अपना YATRA पासवर्ड रीसेट करें', body: 'नया पासवर्ड चुनने के लिए इस लिंक का उपयोग करें। यह एक बार काम करता है और 30 मिनट में समाप्त हो जाता है। यदि आपने यह अनुरोध नहीं किया, तो इस ईमेल को अनदेखा करें।', cta: 'पासवर्ड रीसेट करें' },
+  },
+  passwordChanged: {
+    en: { subject: 'Your YATRA password was changed', body: 'Your password was changed and you were signed out on all devices. If this was not you, reset your password now.', cta: 'Reset password' },
+    hi: { subject: 'आपका YATRA पासवर्ड बदल गया', body: 'आपका पासवर्ड बदल दिया गया है और आपको सभी डिवाइस से साइन आउट कर दिया गया है। यदि यह आपने नहीं किया, तो अभी पासवर्ड रीसेट करें।', cta: 'पासवर्ड रीसेट करें' },
+  },
+  exportReady: {
+    en: { subject: 'Your YATRA data is ready', body: 'The copy of your data is ready. Sign in to download it within 7 days.', cta: 'Download my data' },
+    hi: { subject: 'आपका YATRA डेटा तैयार है', body: 'आपके डेटा की कॉपी तैयार है। 7 दिनों के भीतर साइन इन करके डाउनलोड करें।', cta: 'मेरा डेटा डाउनलोड करें' },
+  },
+  deletionScheduled: {
+    en: { subject: 'Your YATRA account will be deleted', body: 'Your account is locked and will be deleted in 7 days. To keep it, use the link below before then.', cta: 'Keep my account' },
+    hi: { subject: 'आपका YATRA खाता हटा दिया जाएगा', body: 'आपका खाता लॉक है और 7 दिनों में हटा दिया जाएगा। इसे रखने के लिए उससे पहले नीचे दिए लिंक का उपयोग करें।', cta: 'मेरा खाता रखें' },
+  },
+} as const;
+
+export function accountEmail(kind: keyof typeof account, to: string, name: string, link: string, lang: Lang): EmailMessage {
+  const c = account[kind][lang];
+  return simpleEmail(to, name, c.subject, c.body, c.cta, link, lang);
+}

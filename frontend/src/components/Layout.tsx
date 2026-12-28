@@ -46,10 +46,22 @@ export function Layout() {
             </button>
           </div>
         )}
+        {me?.needsPolicy && (
+          <p className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+            {t('account.policyBanner')} <Link to="/privacy-centre" className="font-medium underline">{t('account.policyReview')}</Link>
+          </p>
+        )}
       </header>
       <main className="mx-auto max-w-5xl px-4 py-10">
         <Outlet />
       </main>
+      <footer className="border-t border-stone-200">
+        <nav className="mx-auto flex max-w-5xl flex-wrap gap-4 px-4 py-6 text-sm text-stone-600">
+          <Link to="/terms">{t('legal.termsTitle')}</Link>
+          <Link to="/privacy">{t('legal.privacyTitle')}</Link>
+          {me && <Link to="/privacy-centre">{t('privacy.title')}</Link>}
+        </nav>
+      </footer>
     </div>
   );
 }

@@ -37,6 +37,7 @@ export function AdminPage() {
 
   return (
     <div className="space-y-10">
+      <Link to="/admin/system" className="text-teal-700 underline">{t('system.title')}</Link>
       <ErrorText error={decideOrg.error ?? decideTrip.error ?? apps.error ?? trips.error} />
       <section>
         <h1 className="mb-3 text-xl font-bold">{t('admin.organizerQueue')}</h1>

@@ -314,5 +314,133 @@
     "privateReview": "Only this person will see your review.",
     "submitReview": "Submit review",
     "aboutYou": "Reviews about you"
+  },
+  "account": {
+    "forgotLink": "Forgot your password?",
+    "forgotTitle": "Reset your password",
+    "forgotSubmit": "Email me a link",
+    "forgotSent": "If this email has an account, a reset link is on its way. It expires in 30 minutes.",
+    "resetTitle": "Choose a new password",
+    "newPassword": "New password",
+    "resetSubmit": "Change password",
+    "resetDone": "Your password was changed.",
+    "newLink": "Get a new link",
+    "keepTitle": "Keep your account",
+    "keepText": "Your account is scheduled for deletion. Do you want to keep it?",
+    "keepSubmit": "Keep my account",
+    "kept": "Your account has been kept. Applications withdrawn when you asked for deletion are not restored.",
+    "agree": "I have read and accept the:",
+    "policyBanner": "Please review our terms and privacy policy.",
+    "policyReview": "Review"
+  },
+  "privacy": {
+    "title": "Privacy centre",
+    "policies": "Terms and privacy",
+    "accepted": "You accepted the current version ({{version}}).",
+    "accept": "I accept both",
+    "history": "Consent history",
+    "kind_terms": "Terms",
+    "kind_privacy": "Privacy policy",
+    "kind_reminder_emails": "Trip reminder emails",
+    "yes": "accepted",
+    "no": "declined",
+    "emails": "Emails",
+    "reminders": "Email me reminders before my trips",
+    "emailsNote": "Emails about your account, seats, cancellations and safety reports are always sent.",
+    "export": "Download your data",
+    "exportText": "Get a copy of your profile, applications, messages, reviews and reports. We email you when it is ready, usually within a few minutes.",
+    "requestExport": "Request a copy",
+    "download": "Download",
+    "export_pending": "being prepared",
+    "export_expired": "expired",
+    "delete": "Delete my account",
+    "deleteText": "Your account is locked straight away and open applications are withdrawn. After 7 days your personal details are removed for good. Reviews you wrote stay, shown as written by \"Deleted user\", and safety reports are kept.",
+    "blocked": "Before you can delete your account:",
+    "block_organizer_trip": "Finish or cancel your trip \"{{trip}}\"",
+    "block_confirmed_seat": "Give up your seat on \"{{trip}}\", or wait until the trip ends",
+    "block_only_admin": "You are the only administrator, so add another one first",
+    "passwordToDelete": "Enter your password to confirm",
+    "deleteConfirm": "Delete my account",
+    "scheduledTitle": "Your account will be deleted",
+    "scheduledText": "You have been signed out. Your account will be deleted on {{date}}. If you change your mind, use the link in the email we sent you."
+  },
+  "system": {
+    "title": "System status",
+    "workerOk": "Background jobs are running",
+    "workerStopped": "Background jobs are not running. Emails, seat expiry and reminders are paused.",
+    "waiting": "Emails waiting: {{n}}",
+    "failed": "Emails that could not be sent: {{n}}",
+    "overdue": "Seat holds overdue for release: {{n}}",
+    "failedEmails": "Failed emails",
+    "resend": "Try again",
+    "moderators": "Moderators",
+    "moderatorsNote": "Moderators review reported content and the incident cases you assign to them.",
+    "moderatorEmail": "Email of an existing account",
+    "addModerator": "Add moderator"
+  },
+  "legal": {
+    "termsTitle": "Terms of use",
+    "privacyTitle": "Privacy policy",
+    "contact": "Questions or complaints:",
+    "terms": [
+      {
+        "h": "What YATRA does",
+        "p": "YATRA helps travellers find group trips and helps organizers choose compatible groups. Organizers run the trips. YATRA does not run them."
+      },
+      {
+        "h": "Your account",
+        "p": "Give accurate information, keep your password private, and use one account. You must be 18 or older."
+      },
+      {
+        "h": "Applying for a trip",
+        "p": "Applying does not guarantee a place. The organizer decides who joins. If you are selected, you have 30 minutes to confirm your seat before it may be offered to someone else."
+      },
+      {
+        "h": "Payments",
+        "p": "YATRA does not take payments. Any payment, refund or cancellation charge is between you and the organizer, so agree on it before you travel."
+      },
+      {
+        "h": "Behaviour",
+        "p": "Treat others with respect. Harassment, fraud, or unsafe or illegal conduct can lead to content being removed or an account being suspended."
+      },
+      {
+        "h": "Safety",
+        "p": "YATRA is not an emergency service and does not monitor trips around the clock. In an emergency in India, call 112."
+      },
+      {
+        "h": "Leaving",
+        "p": "You can delete your account from the privacy centre at any time, once you have no active trips."
+      }
+    ],
+    "privacy": [
+      {
+        "h": "What we collect",
+        "p": "Your name, email and password (stored only in scrambled form), the travel preferences you add, your trip applications, and the messages, reviews and reports you write. For security we also record sign-ins and important actions with an IP address."
+      },
+      {
+        "h": "How we use it",
+        "p": "To run your account, match you with trips, let organizers review your applications, send emails about your trips, and keep people safe. We do not sell your data or show ads."
+      },
+      {
+        "h": "Who can see it",
+        "p": "Organizers see your name and the preferences and answers in your application, but not your email. People on your trip see your first name and messages. Incident reports go only to the YATRA team. Reviews of organizers are public with your first name."
+      },
+      {
+        "h": "Where it is kept",
+        "p": "Our database is hosted by Supabase in the European Union, and emails are sent through Google Gmail."
+      },
+      {
+        "h": "How long we keep it",
+        "p": "We keep your data while your account is open. When you delete it, personal details are removed after 7 days, unless an open safety case requires us to wait. Reviews stay without your name. Safety reports are kept. Encrypted backups expire separately."
+      },
+      {
+        "h": "Your choices",
+        "p": "In the privacy centre you can see your consent history, turn off reminder emails, download your data and delete your account."
+      },
+      {
+        "h": "Cookies",
+        "p": "We use one essential cookie to keep you signed in. We use no tracking cookies."
+      }
+    ]
   }
 }

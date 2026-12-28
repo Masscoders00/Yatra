@@ -10,6 +10,7 @@ export const registerSchema = z.object({
   password,
   fullName: z.string().trim().min(1).max(100),
   preferredLanguage: z.enum(['en', 'hi']).default('en'),
+  acceptTerms: z.literal(true, { error: 'You must accept the terms and privacy policy' }),
 });
 
 export const loginSchema = z.object({
@@ -17,4 +18,6 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
+export const forgotPasswordSchema = z.object({ email });
+export const resetPasswordSchema = z.object({ token: z.string().min(20).max(200), password });
 export const verifyEmailSchema = z.object({ token: z.string().min(20).max(200) });

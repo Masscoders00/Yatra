@@ -8,6 +8,7 @@ export interface Me {
   fullName: string;
   preferredLanguage: 'en' | 'hi';
   roles: string[];
+  needsPolicy: boolean;
 }
 
 export function useMe() {
@@ -50,6 +51,6 @@ export function useLogout() {
 
 export const useRegister = () =>
   useMutation({
-    mutationFn: (v: { email: string; password: string; fullName: string; preferredLanguage: 'en' | 'hi' }) =>
+    mutationFn: (v: { email: string; password: string; fullName: string; preferredLanguage: 'en' | 'hi'; acceptTerms: boolean }) =>
       api('/auth/register', { method: 'POST', body: v }),
   });

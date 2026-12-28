@@ -4,11 +4,11 @@ import type { Db } from '../../db/client.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { audit } from '../audit/audit.service.js';
 import { AppError, unauthorized } from '../../shared/errors.js';
-import { loginSchema, registerSchema, verifyEmailSchema } from './auth.schemas.js';
+import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema, verifyEmailSchema } from './auth.schemas.js';
 import type { AuthService } from './auth.service.js';
 import { generateToken } from './tokens.js';
 
-const limiter = (max: number) =>
+export const limiter = (max: number) =>
   rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: max,
@@ -62,6 +62,20 @@ export function authRouter(deps: { auth: AuthService; db: Db; rateLimits?: boole
     const { token } = verifyEmailSchema.parse(req.body);
     await auth.verifyEmail(token);
     res.json({ message: 'Email verified' });
+  });
+
+  r.post('/forgot-password', strict, (req, res) => {
+    const { email } = forgotPasswordSchema.parse(req.body);
+    // Answer before doing the work, so timing doesn't reveal whether the account exists.
+    res.status(202).json({ message: 'If this email has an account, a reset link has been sent.' });
+    auth.requestPasswordReset(email).catch((err: unknown) => req.log.error({ err }, 'password reset request failed'));
+  });
+
+  r.post('/reset-password', strict, async (req, res) => {
+    const { token, password } = resetPasswordSchema.parse(req.body);
+    const userId = await auth.resetPassword(token, password);
+    await audit(db, req, { actorUserId: userId, action: 'auth.password_reset', resourceType: 'user', resourceId: userId });
+    res.json({ message: 'Password changed' });
   });
 
   r.post('/resend-verification', requireAuth, strict, async (req, res) => {

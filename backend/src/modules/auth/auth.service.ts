@@ -1,12 +1,14 @@
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../../db/client.js';
 import { schema } from '../../db/client.js';
 import type { Env } from '../../config/env.js';
 import { enqueueEmail } from '../email/outbox.js';
-import { verificationEmail, type Lang } from '../email/templates.js';
+import { accountEmail, verificationEmail, type Lang } from '../email/templates.js';
 import { badRequest } from '../../shared/errors.js';
 import { burnPasswordCheck, hashPassword, verifyPassword } from './password.js';
 import { generateToken, hashToken } from './tokens.js';
+import { POLICY_VERSION, RESET_TTL_MINUTES } from '../privacy/policy.js';
+import { contact, currentConsents, revokeSessions } from '../privacy/privacy.service.js';
 
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -61,6 +63,7 @@ export function createAuthService(deps: { db: Db; env: Env }) {
           preferredLanguage: input.preferredLanguage,
         });
         await tx.insert(schema.userRoles).values({ userId: user.id, role: 'traveller' });
+        await tx.insert(schema.consents).values((['terms', 'privacy'] as const).map((kind) => ({ userId: user.id, kind, version: POLICY_VERSION, granted: true })));
         const rawToken = await issueVerificationToken(tx, user.id);
         await queueVerification(tx, user.id, input.email, input.fullName, rawToken, input.preferredLanguage);
         return { userId: user.id };
@@ -105,6 +108,40 @@ export function createAuthService(deps: { db: Db; env: Env }) {
       });
     },
 
+    /** Silent when the email is unknown, so the caller must not reveal the outcome. */
+    async requestPasswordReset(emailAddr: string): Promise<void> {
+      const [user] = await db.select({ id: schema.users.id }).from(schema.users)
+        .where(and(eq(schema.users.email, emailAddr), eq(schema.users.status, 'active')));
+      if (!user) return;
+      await db.transaction(async (tx) => {
+        const t = schema.passwordResetTokens;
+        await tx.update(t).set({ usedAt: new Date() }).where(and(eq(t.userId, user.id), isNull(t.usedAt)));
+        const raw = generateToken();
+        await tx.insert(t).values({ userId: user.id, tokenHash: hashToken(raw), expiresAt: new Date(Date.now() + RESET_TTL_MINUTES * 60_000) });
+        const u = await contact(tx, user.id);
+        if (u) await enqueueEmail(tx, accountEmail('passwordReset', u.email, u.name, `${env.APP_URL}/reset-password?token=${raw}`, u.lang), { category: 'account', dedupeKey: `reset:${hashToken(raw)}` });
+      });
+    },
+
+    /** Single use. Signs the user out everywhere and tells them the password changed. */
+    async resetPassword(rawToken: string, password: string): Promise<string> {
+      const passwordHash = await hashPassword(password);
+      return db.transaction(async (tx) => {
+        const t = schema.passwordResetTokens;
+        const [used] = await tx.update(t).set({ usedAt: new Date() })
+          .where(and(eq(t.tokenHash, hashToken(rawToken)), isNull(t.usedAt), gt(t.expiresAt, new Date()))).returning({ id: t.id, userId: t.userId });
+        const [user] = used ? await tx.update(schema.users)
+          // Receiving the link also proves the user owns this email address.
+          .set({ passwordHash, emailVerifiedAt: sql`coalesce(${schema.users.emailVerifiedAt}, now())`, updatedAt: new Date() })
+          .where(and(eq(schema.users.id, used.userId), eq(schema.users.status, 'active'))).returning({ id: schema.users.id }) : [];
+        if (!used || !user) throw badRequest('This reset link is invalid or has expired', 'invalid_token');
+        await revokeSessions(tx, user.id);
+        const u = await contact(tx, user.id);
+        if (u) await enqueueEmail(tx, accountEmail('passwordChanged', u.email, u.name, `${env.APP_URL}/forgot-password`, u.lang), { category: 'account', dedupeKey: `password-changed:${used.id}` });
+        return user.id;
+      });
+    },
+
     async resendVerification(userId: string): Promise<void> {
       const [row] = await db
         .select({
@@ -135,8 +172,9 @@ export function createAuthService(deps: { db: Db; env: Env }) {
         .from(schema.users)
         .innerJoin(schema.userProfiles, eq(schema.userProfiles.userId, schema.users.id))
         .where(eq(schema.users.id, userId));
-      return row
-        ? { ...row, emailVerified: row.emailVerified !== null }
+      const c = row && (await currentConsents(db, userId));
+      return row && c
+        ? { ...row, emailVerified: row.emailVerified !== null, needsPolicy: c.terms?.version !== POLICY_VERSION || c.privacy?.version !== POLICY_VERSION }
         : null;
     },
   };

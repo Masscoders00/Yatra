@@ -11,7 +11,9 @@ import { buildCorsOptions } from './config/cors.js';
 import { createDb } from './db/client.js';
 import { csrfProtection, loadUser } from './middleware/auth.js';
 import { createAuthService } from './modules/auth/auth.service.js';
-import { authRouter } from './modules/auth/auth.routes.js';
+import { privacyRouter } from './modules/privacy/privacy.routes.js';
+import { systemRouter, workerHealth } from './modules/admin/system.routes.js';
+import { authRouter, limiter } from './modules/auth/auth.routes.js';
 import { profilesRouter } from './modules/profiles/profiles.routes.js';
 import { organizerAdminRouter, organizersRouter } from './modules/organizers/organizers.routes.js';
 import { createTripsService } from './modules/trips/trips.service.js';
@@ -76,7 +78,13 @@ export function createApp({ env, pool, rateLimits }: AppDeps) {
     await pool.query('select 1');
     res.json({ status: 'ok' });
   });
+  // For an uptime monitor: 503 when background jobs have stopped.
+  v1.get('/health/worker', async (_req, res) => {
+    const { ok } = await workerHealth(db);
+    res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'stale' });
+  });
   v1.use(csrfProtection);
+  v1.use('/privacy', privacyRouter({ db, env, strict: rateLimits === false ? (_q, _s, n) => n() : limiter(20) }));
   v1.use('/auth', authRouter({ auth, db, rateLimits }));
   v1.use('/profiles', profilesRouter({ db }));
   v1.use('/organizers', organizersRouter({ db }));
@@ -85,7 +93,7 @@ export function createApp({ env, pool, rateLimits }: AppDeps) {
   v1.use(executionRouter({ db, env, chat }));
   v1.use('/moderation', moderationRouter({ db, env, chat }));
   v1.use('/trips', tripsRouter({ db, trips }));
-  v1.use('/admin', organizerAdminRouter({ db }), tripsAdminRouter({ db, trips }), emailAdminRouter({ db }));
+  v1.use('/admin', organizerAdminRouter({ db }), tripsAdminRouter({ db, trips }), emailAdminRouter({ db }), systemRouter({ db }));
   app.use('/api/v1', v1);
 
   app.use((_req, _res, next) => next(notFound('Route not found')));

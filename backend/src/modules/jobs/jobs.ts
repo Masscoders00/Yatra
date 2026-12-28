@@ -83,6 +83,8 @@ export async function queueReminders(db: Db, env: Env, now = new Date()): Promis
         sql`${departureAt} - interval '${sql.raw(lead)}' <= ${now}`,
         sql`${departureAt} - interval '${sql.raw(lead)}' > ${new Date(now.getTime() - 24 * 3600_000)}`,
         sql`${departureAt} > ${now}`,
+        // Optional emails: respect the traveller's latest choice (default on).
+        sql`coalesce((select c.granted from consents c where c.user_id = ${reservations.applicantId} and c.kind = 'reminder_emails' order by c.created_at desc limit 1), true)`,
       ));
     for (const r of rows) {
       await enqueueEmail(

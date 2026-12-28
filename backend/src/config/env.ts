@@ -28,6 +28,9 @@ const schema = z.object({
   GMAIL_CLIENT_ID: z.string().optional(),
   GMAIL_CLIENT_SECRET: z.string().optional(),
   GMAIL_REFRESH_TOKEN: z.string().optional(),
+  // Days to keep chat after a trip ends / audit entries. Unset = keep (decide after legal review).
+  RETENTION_CHAT_DAYS: z.coerce.number().int().positive().optional(),
+  RETENTION_AUDIT_DAYS: z.coerce.number().int().positive().optional(),
   // Run the background worker inside the API process. Default: on in development, off in production
   // (production runs `npm run worker` as its own process). "false" disables it explicitly.
   RUN_WORKER: z.enum(['true', 'false']).optional(),

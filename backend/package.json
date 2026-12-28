@@ -14,7 +14,11 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env src/db/migrate.ts",
-    "db:seed": "tsx --env-file=.env src/db/seed.ts"
+    "db:seed": "tsx --env-file=.env src/db/seed.ts",
+    "test:integration": "node --env-file-if-exists=.env ../node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts",
+    "db:migrate:prod": "node dist/db/migrate.js",
+    "db:backup": "tsx --env-file=.env src/tools/backup.ts",
+    "db:restore": "tsx --env-file=.env src/tools/restore.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

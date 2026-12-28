@@ -59,11 +59,21 @@ credentials and the `X-CSRF-Token` header are allowed.
 | Selection (Stage 3) | `POST /applications/:id/select` (organizer, 30-min hold), `/confirm`, `/cancel-seat` (traveller). `GET /trips/:id/applications` now includes advisory compatibility and seat counts |
 | Trip space (Stage 5, members only) | `GET /trips/:id/hub`, `GET/PUT /trips/:id/itinerary` (versioned), `GET/PUT /trips/:id/emergency`, `GET /trips/:id/messages`, `DELETE /trips/:id/messages/:messageId`, `PUT /trips/:id/mutes/:userId`, `GET/POST /trips/:id/reviews`; public `GET /trips/:id/organizer-reviews` |
 | Safety | `POST /trips/:id/incidents`, `GET /trips/:id/incidents/mine`, `POST /reports` |
+| Privacy (Stage 6) | `GET /privacy`, `POST /privacy/accept`, `PUT /privacy/reminder-emails`, `POST /privacy/exports`, `GET /privacy/exports/:id`, `POST /privacy/deletion`, `POST /privacy/deletion/cancel`; `POST /auth/forgot-password`, `/reset-password` |
+| System (admin) | `GET /admin/system`, `GET/POST /admin/moderators`, `DELETE /admin/moderators/:id`; public `GET /health`, `/health/worker` |
 | Moderation (admin, moderator) | `GET /moderation/incidents`, `GET/PATCH /moderation/incidents/:id`, `GET /moderation/staff`, `GET /moderation/reports`, `POST /moderation/reports/:id/resolve` |
 | Admin email ops | `GET /admin/email-outbox?status=dead` (delivery status, recent jobs), `POST /admin/email-outbox/:id/resend` (audited) |
 | Admin | `GET /admin/organizer-applications`, `POST /admin/organizer-applications/:id/decision`, `GET /admin/trips`, `POST /admin/trips/:id/approve`, `/reject`, `/cancel` |
 
 All non-GET requests need the `x-csrf-token` header (from `GET /auth/csrf` or the login response).
+
+## Tests and operations
+
+- `npm test`: fast unit tests, no database.
+- `npm run test:integration -w @yatra/backend`: real API, chat, privacy and backup tests against `DATABASE_URL`. Each file
+  creates and drops its own temporary schema and never touches your tables. Slow against a remote database (about 80 seconds).
+- GitHub Actions runs both, plus a Docker build, on every push.
+- Deploying, backups, restore and incidents: [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 ## Trip chat
 

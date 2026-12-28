@@ -28,8 +28,8 @@ describe('password', () => {
 
 describe('registerSchema', () => {
   it('normalizes email and rejects short passwords', () => {
-    const ok = registerSchema.parse({ email: '  Foo@Bar.COM ', password: 'longenoughpw', fullName: 'A' });
+    const ok = registerSchema.parse({ email: '  Foo@Bar.COM ', password: 'longenoughpw', fullName: 'A', acceptTerms: true });
     expect(ok.email).toBe('foo@bar.com');
-    expect(registerSchema.safeParse({ email: 'a@b.co', password: 'short', fullName: 'A' }).success).toBe(false);
+    expect(registerSchema.safeParse({ email: 'a@b.co', password: 'short', fullName: 'A', acceptTerms: true }).success).toBe(false);
   });
 });

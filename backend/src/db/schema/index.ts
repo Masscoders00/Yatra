@@ -2,3 +2,4 @@ export * from './identity.js';
 export * from './marketplace.js';
 export * from './ops.js';
 export * from './execution.js';
+export * from './privacy.js';

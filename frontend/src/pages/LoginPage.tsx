@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Field } from '../components/Field';
 import { ApiError } from '../lib/api';
@@ -36,6 +36,7 @@ export function LoginPage() {
       <button disabled={login.isPending} className="w-full rounded bg-teal-700 py-2 font-medium text-white disabled:opacity-60">
         {t('auth.submitLogin')}
       </button>
+      <Link to="/forgot-password" className="block text-sm text-teal-700 underline">{t('account.forgotLink')}</Link>
     </form>
   );
 }
